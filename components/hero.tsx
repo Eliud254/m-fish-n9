@@ -5,66 +5,62 @@ import Image from "next/image"
 
 export function Hero() {
   return (
-    <section className="relative min-h-[80vh] bg-gradient-to-br from-red-500 via-red-600 to-red-700 text-white overflow-hidden">
+    <section className="relative min-h-[30vh] bg-gradient-to-br from-red-500 via-red-600 to-red-700 text-white overflow-hidden">
       {/* Enhanced Background Pattern */}
       <div className="absolute inset-0">
-        <div className="absolute top-20 left-20 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-pulse-slow"></div>
-        <div className="absolute bottom-20 right-20 w-[500px] h-[500px] bg-white/5 rounded-full blur-3xl animate-float"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-white/3 rounded-full blur-3xl"></div>
+        <div className="absolute top-10 left-10 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse-slow"></div>
+        <div className="absolute bottom-10 right-10 w-80 h-80 bg-white/5 rounded-full blur-3xl animate-float"></div>
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/10"></div>
       </div>
 
-      <div className="container relative z-10 px-4 py-16">
-        <div className="grid lg:grid-cols-2 gap-16 items-center min-h-[70vh]">
+      <div className="container relative z-10 px-4 py-6">
+        <div className="grid lg:grid-cols-2 gap-8 items-center min-h-[25vh]">
           {/* Left Content */}
-          <div className="space-y-8 lg:pr-8">
+          <div className="space-y-4 lg:pr-6">
             {/* Enhanced Badge */}
-            <div className="inline-flex items-center gap-3 bg-white/15 backdrop-blur-sm rounded-full px-6 py-3 text-sm font-bold border border-white/20 shadow-xl">
-              <Star className="h-4 w-4 text-yellow-300 fill-current" />
-              <span>Kenya's #1 Tilapia Restaurant</span>
+            <div className="flex justify-center lg:justify-start">
+              <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm rounded-full px-4 py-2 text-xs font-bold border border-white/20 shadow-xl">
+                <Star className="h-3 w-3 text-yellow-300 fill-current" />
+                <span>Kenya's #1 Tilapia Restaurant</span>
+              </div>
             </div>
 
             {/* Enhanced Main Headline */}
-            <div className="space-y-4">
-              <h1 className="text-5xl lg:text-7xl font-black leading-tight tracking-tight">
+            <div className="space-y-2 text-center lg:text-left">
+              <h1 className="text-3xl lg:text-5xl font-black leading-tight tracking-tight">
                 <span className="block">FREE DELIVERY</span>
-                <span className="block text-4xl lg:text-6xl text-red-200 font-light">ON FIRST ORDER</span>
+                <span className="block text-2xl lg:text-4xl text-red-200 font-light">ON FIRST ORDER</span>
               </h1>
-              <p className="text-xl lg:text-2xl text-red-100 leading-relaxed max-w-lg font-light">
-                Fresh, crispy tilapia dishes delivered to your door in 30 minutes. Experience the taste of premium
-                quality across Kenya.
+              <p className="text-base lg:text-lg text-red-100 leading-relaxed max-w-md font-light mx-auto lg:mx-0">
+                Fresh, crispy tilapia dishes delivered in 30 minutes across Kenya.
               </p>
             </div>
 
             {/* Enhanced Search Bar */}
-            <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-2 shadow-2xl max-w-xl border border-white/20">
-              <div className="flex items-center gap-3">
+            <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-1.5 shadow-xl max-w-lg border border-white/20">
+              <div className="flex items-center gap-2">
                 <div className="flex-1 relative">
-                  <MapPin className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <MapPin className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <Input
-                    placeholder="Enter delivery address in Kenya"
-                    className="pl-12 h-12 border-0 text-gray-900 text-lg font-medium bg-transparent focus:ring-0 placeholder:text-gray-500"
+                    placeholder="Enter delivery address"
+                    className="pl-10 h-8 border-0 text-gray-900 text-sm font-medium bg-transparent focus:ring-0 placeholder:text-gray-500"
                   />
                 </div>
-                <Button className="bg-red-600 hover:bg-red-700 h-10 px-6 rounded-2xl font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                  <Search className="h-5 w-5 mr-2" />
-                  Find Food
+                <Button className="bg-red-600 hover:bg-red-700 h-7 px-4 rounded-xl font-bold text-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+                  <Search className="h-3 w-3 mr-1" />
+                  Find
                 </Button>
               </div>
             </div>
 
             {/* Enhanced CTA Buttons */}
-            <div className="flex flex-wrap gap-4">
-              <Button
-                size="lg"
-                className="bg-white text-red-600 hover:bg-red-50 h-12 px-8 rounded-2xl font-black text-lg shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
-              >
+            <div className="flex flex-wrap gap-2 justify-center lg:justify-start">
+              <Button className="bg-white text-red-600 hover:bg-red-50 h-8 px-5 rounded-xl font-black text-sm shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105">
                 Order Now
               </Button>
               <Button
-                size="lg"
                 variant="outline"
-                className="border-2 border-white text-white hover:bg-white hover:text-red-600 bg-transparent h-12 px-8 rounded-2xl font-black text-lg transition-all duration-300 hover:scale-105"
+                className="border-2 border-white text-white hover:bg-white hover:text-red-600 bg-transparent h-8 px-5 rounded-xl font-black text-sm transition-all duration-300 hover:scale-105"
               >
                 Learn More
               </Button>
@@ -73,64 +69,60 @@ export function Hero() {
 
           {/* Enhanced Right Content - Real M-fish Images */}
           <div className="relative">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-6">
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl transform rotate-3 hover:rotate-0 transition-all duration-700 hover:scale-105">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3">
+                <div className="relative overflow-hidden rounded-xl shadow-lg transform rotate-2 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
                     src="/mfish-box-1.jpg"
                     alt="M-fish Crispy Tilapia Box"
-                    width={280}
-                    height={350}
+                    width={150}
+                    height={180}
                     className="w-full h-auto object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                 </div>
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl transform -rotate-2 hover:rotate-0 transition-all duration-700 hover:scale-105">
+                <div className="relative overflow-hidden rounded-xl shadow-lg transform -rotate-1 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
                     src="/mfish-box-2.jpg"
                     alt="M-fish Combo with Drinks"
-                    width={280}
-                    height={280}
+                    width={150}
+                    height={150}
                     className="w-full h-auto object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                 </div>
               </div>
-              <div className="space-y-6 mt-12">
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl transform -rotate-3 hover:rotate-0 transition-all duration-700 hover:scale-105">
+              <div className="space-y-3 mt-6">
+                <div className="relative overflow-hidden rounded-xl shadow-lg transform -rotate-2 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
                     src="/mfish-box-3.jpg"
                     alt="M-fish Fresh Combo"
-                    width={280}
-                    height={320}
+                    width={150}
+                    height={170}
                     className="w-full h-auto object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                 </div>
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-700 hover:scale-105">
+                <div className="relative overflow-hidden rounded-xl shadow-lg transform rotate-1 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
                     src="/mfish-box-4.jpg"
                     alt="M-fish Premium Meal"
-                    width={280}
-                    height={250}
+                    width={150}
+                    height={130}
                     className="w-full h-auto object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                 </div>
               </div>
             </div>
 
             {/* Enhanced Floating Stats */}
-            <div className="absolute -top-4 -left-4 bg-white text-red-600 rounded-3xl p-4 shadow-2xl animate-float">
+            <div className="absolute -top-2 -left-2 bg-white text-red-600 rounded-xl p-2 shadow-lg animate-float">
               <div className="text-center">
-                <div className="text-2xl font-black">30min</div>
-                <div className="text-xs font-bold text-gray-600">Delivery</div>
+                <div className="text-sm font-black">30min</div>
+                <div className="text-xs font-bold text-gray-600">Fast</div>
               </div>
             </div>
-            <div className="absolute -bottom-4 -right-4 bg-yellow-400 text-black rounded-3xl p-4 shadow-2xl animate-pulse-slow">
+            <div className="absolute -bottom-2 -right-2 bg-yellow-400 text-black rounded-xl p-2 shadow-lg animate-pulse-slow">
               <div className="text-center">
-                <div className="text-2xl font-black">4.9★</div>
-                <div className="text-xs font-bold">Rating</div>
+                <div className="text-sm font-black">4.9★</div>
+                <div className="text-xs font-bold">Top</div>
               </div>
             </div>
           </div>
