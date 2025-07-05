@@ -38,7 +38,7 @@ export function BusinessOpportunities() {
             <div className="relative">
               <div className="relative overflow-hidden rounded-3xl shadow-2xl hover:shadow-3xl transition-all duration-500 hover:scale-105">
                 <Image
-                  src="/mfish-box-2.jpg"
+                  src="/mfish-box-4.jpg"
                   alt="M-fish business partnership"
                   width={700}
                   height={600}

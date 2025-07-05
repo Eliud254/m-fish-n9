@@ -67,14 +67,14 @@ export function Hero() {
             </div>
           </div>
 
-          {/* Enhanced Right Content - Real M-fish Images */}
+          {/* Enhanced Right Content - New M-fish Images */}
           <div className="relative">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-3">
                 <div className="relative overflow-hidden rounded-xl shadow-lg transform rotate-2 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
-                    src="/mfish-box-1.jpg"
-                    alt="M-fish Crispy Tilapia Box"
+                    src="/mfish-delivery-box.jpg"
+                    alt="M-fish Delivery Box"
                     width={150}
                     height={180}
                     className="w-full h-auto object-cover"
@@ -82,8 +82,8 @@ export function Hero() {
                 </div>
                 <div className="relative overflow-hidden rounded-xl shadow-lg transform -rotate-1 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
-                    src="/mfish-box-2.jpg"
-                    alt="M-fish Combo with Drinks"
+                    src="/mfish-friends-indoor.jpg"
+                    alt="Friends enjoying M-fish together"
                     width={150}
                     height={150}
                     className="w-full h-auto object-cover"
@@ -93,8 +93,8 @@ export function Hero() {
               <div className="space-y-3 mt-6">
                 <div className="relative overflow-hidden rounded-xl shadow-lg transform -rotate-2 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
-                    src="/mfish-box-3.jpg"
-                    alt="M-fish Fresh Combo"
+                    src="/mfish-family-picnic.jpg"
+                    alt="Family enjoying M-fish picnic"
                     width={150}
                     height={170}
                     className="w-full h-auto object-cover"
@@ -102,8 +102,8 @@ export function Hero() {
                 </div>
                 <div className="relative overflow-hidden rounded-xl shadow-lg transform rotate-1 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   <Image
-                    src="/mfish-box-4.jpg"
-                    alt="M-fish Premium Meal"
+                    src="/mfish-delivery-bag.jpg"
+                    alt="M-fish Delivery Bag"
                     width={150}
                     height={130}
                     className="w-full h-auto object-cover"

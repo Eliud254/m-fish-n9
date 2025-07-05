@@ -7,13 +7,13 @@ const products = [
   {
     title: "Premium tilapia essentials from top suppliers",
     description: "Get the freshest tilapia and cooking ingredients from our trusted partner suppliers.",
-    image: "/mfish-box-1.jpg",
+    image: "/mfish-delivery-bag.jpg",
     cta: "Shop ingredients",
   },
   {
     title: "Fresh catch for any occasion",
     description: "From family dinners to special celebrations, we have the perfect tilapia dishes for every moment.",
-    image: "/mfish-box-3.jpg",
+    image: "/mfish-friends-indoor.jpg",
     cta: "Browse menu",
   },
 ]
@@ -23,13 +23,13 @@ const additionalServices = [
     title: "Restock the kitchen",
     description:
       "Keep your kitchen stocked with fresh tilapia and cooking essentials. Set up recurring deliveries for convenience.",
-    image: "/mfish-box-4.jpg",
+    image: "/mfish-delivery-box.jpg",
     cta: "Set up delivery",
   },
   {
     title: "What your family needs, and wants",
     description: "Perfect combo meals for the whole family! We deliver complete meals with drinks and sides.",
-    image: "/mfish-box-2.jpg",
+    image: "/mfish-family-picnic.jpg",
     cta: "Order family combo",
   },
 ]
