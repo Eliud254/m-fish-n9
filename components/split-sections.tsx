@@ -58,74 +58,56 @@ export function SplitSections() {
   return (
     <div>
       {sections.map((section) => (
-        <section key={section.id} className={`py-28 ${section.bgColor}`}>
+        <section key={section.id} className={`py-24 ${section.bgColor}`}>
           <div className="container px-4">
             <div
-              className={`grid lg:grid-cols-2 gap-20 items-center ${section.reverse ? "lg:grid-flow-col-dense" : ""}`}
+              className={`grid lg:grid-cols-2 gap-16 items-center ${section.reverse ? "lg:grid-flow-col-dense" : ""}`}
             >
               {/* Content */}
-              <div className={`space-y-10 ${section.reverse ? "lg:col-start-2" : ""}`}>
-                {section.highlight && (
-                  <div className="inline-flex items-center gap-3 bg-red-100 text-red-600 rounded-full px-6 py-3 text-sm font-bold">
-                    <Shield className="h-5 w-5" />
-                    Premium Membership
-                  </div>
-                )}
-                <h2 className="text-5xl lg:text-6xl font-black text-gray-900 leading-tight">{section.title}</h2>
-                <p className="text-2xl text-gray-600 leading-relaxed">{section.description}</p>
+              <div className={`space-y-8 ${section.reverse ? "lg:col-start-2" : ""}`}>
+                <h2 className="text-4xl lg:text-5xl font-bold text-gray-900 leading-tight tracking-tight">
+                  {section.title}
+                </h2>
+                <p className="text-xl text-gray-600 leading-relaxed tracking-wide">
+                  {section.description}
+                </p>
                 <ul className="space-y-4">
                   {section.features.map((feature, index) => (
-                    <li key={index} className="flex items-center gap-4">
-                      <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-                        <div className="w-3 h-3 bg-red-600 rounded-full"></div>
+                    <li key={index} className="flex items-center gap-3">
+                      <div className="w-6 h-6 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <div className="w-2 h-2 bg-red-600 rounded-full"></div>
                       </div>
-                      <span className="text-gray-700 font-semibold text-lg">{feature}</span>
+                      <span className="text-lg text-gray-700 font-medium">{feature}</span>
                     </li>
                   ))}
                 </ul>
-                <Button className="bg-red-600 hover:bg-red-700 h-14 px-10 rounded-2xl font-black text-xl group shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105">
-                  {section.cta}
-                  <ArrowRight className="h-6 w-6 ml-3 group-hover:translate-x-1 transition-transform" />
-                </Button>
+                <div className="pt-4">
+                  <Button className="bg-red-600 hover:bg-red-700 h-14 px-8 rounded-xl font-bold text-lg group shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+                    {section.cta}
+                    <ArrowRight className="h-5 w-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </div>
               </div>
 
               {/* Image */}
-              <div className={`relative ${section.reverse ? "lg:col-start-1" : ""}`}>
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl hover:shadow-3xl transition-all duration-500 hover:scale-105">
+              <div
+                className={`relative ${section.reverse ? "lg:col-start-1 lg:row-start-1" : ""}`}
+              >
+                <div className="relative overflow-hidden rounded-3xl shadow-2xl transform hover:scale-[1.02] transition-all duration-500">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-black/10 to-transparent z-10"></div>
                   <Image
-                    src={section.image || "/placeholder.svg"}
+                    src={section.image}
                     alt={section.imageAlt}
                     width={700}
-                    height={600}
+                    height={500}
                     className="w-full h-auto object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent"></div>
+                  {section.highlight && (
+                    <div className="absolute top-6 right-6 bg-red-600 text-white rounded-full px-4 py-2 font-bold text-sm shadow-lg z-20">
+                      MOST POPULAR
+                    </div>
+                  )}
                 </div>
-
-                {/* Enhanced floating elements */}
-                {section.id === 1 && (
-                  <div className="absolute -top-6 -right-6 bg-white rounded-3xl p-6 shadow-2xl animate-float">
-                    <div className="flex items-center gap-3">
-                      <Star className="h-6 w-6 text-yellow-400 fill-current" />
-                      <div>
-                        <div className="font-black text-gray-900 text-xl">4.9</div>
-                        <div className="text-sm text-gray-600 font-semibold">Rating</div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {section.id === 2 && (
-                  <div className="absolute -bottom-6 -left-6 bg-red-600 text-white rounded-3xl p-6 shadow-2xl animate-pulse-slow">
-                    <div className="flex items-center gap-3">
-                      <Clock className="h-6 w-6" />
-                      <div>
-                        <div className="font-black text-xl">Free</div>
-                        <div className="text-sm opacity-90 font-semibold">Delivery</div>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>

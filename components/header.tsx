@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Menu, ShoppingCart, User, MapPin } from "lucide-react"
+import { Menu, User, MapPin } from "lucide-react"
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
@@ -49,10 +49,6 @@ export function Header() {
           >
             <User className="h-4 w-4 mr-2" />
             Sign In
-          </Button>
-          <Button className="bg-red-600 hover:bg-red-700 rounded-xl px-5 py-2 font-bold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-            <ShoppingCart className="h-4 w-4 mr-2" />
-            Cart (0)
           </Button>
         </div>
 
@@ -101,10 +97,6 @@ export function Header() {
                 <Button variant="outline" className="w-full justify-start bg-transparent rounded-xl py-3">
                   <User className="h-5 w-5 mr-2" />
                   Sign In
-                </Button>
-                <Button className="w-full bg-red-600 hover:bg-red-700 rounded-xl py-3 font-bold">
-                  <ShoppingCart className="h-5 w-5 mr-2" />
-                  Cart (0)
                 </Button>
               </div>
             </nav>

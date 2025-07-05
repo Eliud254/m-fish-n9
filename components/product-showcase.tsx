@@ -36,19 +36,19 @@ const additionalServices = [
 
 export function ProductShowcase() {
   return (
-    <section className="py-28 bg-white">
+    <section className="py-20 bg-white">
       <div className="container px-4">
         {/* Header */}
-        <div className="text-center mb-20">
-          <h2 className="text-5xl lg:text-6xl font-black text-gray-900 mb-6">Helping you with to-dos and gifting</h2>
+        <div className="text-center mb-16">
+          <h2 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-6 tracking-tight">Our Premium Offerings</h2>
         </div>
 
         {/* Main Products Grid */}
-        <div className="grid md:grid-cols-2 gap-12 mb-20">
+        <div className="grid md:grid-cols-2 gap-10 mb-16">
           {products.map((product, index) => (
             <Card
               key={index}
-              className="shadow-2xl hover:shadow-3xl rounded-3xl overflow-hidden transition-all duration-500 hover:-translate-y-4 group"
+              className="shadow-xl hover:shadow-2xl rounded-2xl overflow-hidden transition-all duration-500 hover:-translate-y-2 group"
             >
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
@@ -57,14 +57,14 @@ export function ProductShowcase() {
                     alt={product.title}
                     width={500}
                     height={400}
-                    className="w-full h-80 object-cover group-hover:scale-110 transition-transform duration-700"
+                    className="w-full h-72 object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 </div>
-                <div className="p-10">
-                  <h3 className="text-3xl font-black text-gray-900 mb-6">{product.title}</h3>
-                  <p className="text-gray-600 mb-8 leading-relaxed text-lg">{product.description}</p>
-                  <Button className="bg-red-600 hover:bg-red-700 rounded-2xl font-bold text-lg h-12 px-8 group shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+                <div className="p-8">
+                  <h3 className="text-2xl font-bold text-gray-900 mb-4 tracking-tight">{product.title}</h3>
+                  <p className="text-gray-600 mb-6 leading-relaxed tracking-wide">{product.description}</p>
+                  <Button className="bg-red-600 hover:bg-red-700 rounded-xl font-bold text-base h-12 px-6 group shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
                     {product.cta}
                     <ArrowRight className="h-5 w-5 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
@@ -75,11 +75,11 @@ export function ProductShowcase() {
         </div>
 
         {/* Additional Services Grid */}
-        <div className="grid md:grid-cols-2 gap-12">
+        <div className="grid md:grid-cols-2 gap-10">
           {additionalServices.map((service, index) => (
             <Card
               key={index}
-              className="shadow-xl hover:shadow-2xl rounded-3xl overflow-hidden transition-all duration-500 hover:-translate-y-3 group"
+              className="shadow-lg hover:shadow-xl rounded-2xl overflow-hidden transition-all duration-500 hover:-translate-y-2 group"
             >
               <CardContent className="p-0">
                 <div className="relative overflow-hidden">
@@ -88,19 +88,19 @@ export function ProductShowcase() {
                     alt={service.title}
                     width={400}
                     height={300}
-                    className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-700"
+                    className="w-full h-60 object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 </div>
-                <div className="p-8">
-                  <h3 className="text-2xl font-black text-gray-900 mb-4">{service.title}</h3>
-                  <p className="text-gray-600 mb-6 leading-relaxed">{service.description}</p>
+                <div className="p-6">
+                  <h3 className="text-xl font-bold text-gray-900 mb-3 tracking-tight">{service.title}</h3>
+                  <p className="text-gray-600 mb-5 leading-relaxed tracking-wide">{service.description}</p>
                   <Button
                     variant="ghost"
                     className="text-red-600 hover:text-red-700 font-bold p-0 h-auto group hover:bg-red-50 rounded-xl px-4 py-2"
                   >
                     {service.cta}
-                    <ArrowRight className="h-5 w-5 ml-2 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </div>
               </CardContent>
