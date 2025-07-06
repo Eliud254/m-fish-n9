@@ -8,7 +8,7 @@ const menuItems = [
   {
     id: 1,
     name: "Signature Crispy Tilapia Bucket",
-    description: "8 pieces of our world-famous crispy tilapia with secret blend of 11 herbs and spices",
+    description: "8 pieces of our signature crispy tilapia with a special blend of Kenyan spices and herbs",
     price: 24.99,
     originalPrice: 29.99,
     image: "/placeholder.svg?height=400&width=400",
@@ -22,7 +22,7 @@ const menuItems = [
   {
     id: 2,
     name: "Grilled Tilapia Supreme",
-    description: "Premium grilled tilapia fillet with Mediterranean herbs, lemon butter sauce, and seasonal vegetables",
+    description: "Premium grilled tilapia fillet with East African herbs, lemon butter sauce, and seasonal vegetables",
     price: 18.99,
     originalPrice: null,
     image: "/placeholder.svg?height=400&width=400",
@@ -36,10 +36,10 @@ const menuItems = [
   {
     id: 3,
     name: "Classic Fish & Chips Deluxe",
-    description: "Beer-battered tilapia with hand-cut golden fries, mushy peas, and tartar sauce",
+    description: "Golden-fried tilapia fillet with crispy potato wedges, fresh lemon slices, and our signature M-fish tartar sauce",
     price: 16.99,
     originalPrice: 19.99,
-    image: "/placeholder.svg?height=400&width=400",
+    image: "/fried-tilapia.jpg",
     rating: 4.7,
     reviews: 2156,
     isPopular: true,
@@ -49,8 +49,8 @@ const menuItems = [
   },
   {
     id: 4,
-    name: "Spicy Cajun Tilapia Bites",
-    description: "Tender tilapia pieces with our signature Cajun spice blend and cooling ranch dip",
+    name: "Spicy Masala Tilapia Bites",
+    description: "Tender tilapia pieces with our signature Kenyan masala spice blend and cooling mint yogurt dip",
     price: 14.99,
     originalPrice: null,
     image: "/placeholder.svg?height=400&width=400",
@@ -64,7 +64,7 @@ const menuItems = [
   {
     id: 5,
     name: "Gourmet Tilapia Burger",
-    description: "Artisan brioche bun with crispy tilapia, avocado, arugula, tomato, and chipotle mayo",
+    description: "Artisan brioche bun with crispy tilapia, avocado, arugula, tomato, and spicy M-fish sauce",
     price: 12.99,
     originalPrice: 15.99,
     image: "/placeholder.svg?height=400&width=400",
@@ -78,7 +78,7 @@ const menuItems = [
   {
     id: 6,
     name: "Family Feast Extravaganza",
-    description: "12 pieces mixed tilapia, large fries, coleslaw, dinner rolls, and 4 drinks - perfect for sharing",
+    description: "12 pieces of mixed tilapia flavors, large fries, coleslaw, dinner rolls, and 4 drinks - perfect for sharing",
     price: 39.99,
     originalPrice: 49.99,
     image: "/placeholder.svg?height=400&width=400",
@@ -98,14 +98,13 @@ export function FeaturedMenu() {
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 bg-red-100 text-red-600 rounded-full px-6 py-2 text-sm font-semibold mb-6">
             <Star className="h-4 w-4 fill-current" />
-            Most Popular Dishes
+            Signature Tilapia Flavors
           </div>
           <h2 className="text-4xl md:text-6xl font-black text-gray-900 mb-6 leading-tight">
             Our <span className="text-gradient">Featured</span> Menu
           </h2>
           <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-            Discover our most beloved tilapia creations, crafted with passion and served with pride. Each dish tells a
-            story of flavor, freshness, and culinary excellence.
+            Discover our most beloved tilapia creations in various flavors and styles, crafted with passion and served with pride. Each dish celebrates Kenya's rich culinary heritage.
           </p>
         </div>
 
@@ -135,7 +134,7 @@ export function FeaturedMenu() {
                     )}
                     {item.isNew && (
                       <Badge className="bg-green-600 hover:bg-green-700 text-white font-semibold px-3 py-1 rounded-full shadow-lg">
-                        ✨ New
+                        ✨ New Flavor
                       </Badge>
                     )}
                   </div>
@@ -184,7 +183,7 @@ export function FeaturedMenu() {
                     </div>
                     <Button className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-full px-6 py-3 font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
                       <Plus className="h-4 w-4 mr-2" />
-                      Add to Cart
+                      Order Now
                     </Button>
                   </div>
                 </div>
@@ -198,7 +197,7 @@ export function FeaturedMenu() {
             size="lg"
             className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-12 py-4 rounded-full font-semibold text-lg shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
           >
-            View Complete Menu
+            Explore All Flavors
           </Button>
         </div>
       </div>

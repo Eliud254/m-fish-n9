@@ -5,7 +5,7 @@ import Image from "next/image"
 const sections = [
   {
     id: 1,
-    title: "Everything you crave, delivered.",
+    title: "Delicious tilapia delivered to your doorstep",
     description:
       "Your favorite local restaurants and tilapia dishes, delivered fresh to your door across Kenya. From crispy fish to grilled perfection, we've got every craving covered.",
     features: ["Fresh daily preparation", "30-minute delivery", "Premium quality guaranteed"],
@@ -17,11 +17,11 @@ const sections = [
   },
   {
     id: 2,
-    title: "M-Pass is delivery for less",
+    title: "Save with M-Fish premium delivery",
     description:
       "Get unlimited free delivery and exclusive member prices on all your favorite tilapia dishes across Kenya. Save money while enjoying premium quality.",
     features: ["KSh 0 delivery fees", "Exclusive member prices", "Priority support"],
-    cta: "Try M-Pass",
+    cta: "Try M-Fish",
     image: "/mfish-box-1.jpg",
     imageAlt: "M-fish premium combo meal",
     reverse: true,
@@ -30,7 +30,7 @@ const sections = [
   },
   {
     id: 3,
-    title: "Get grocery and convenience store essentials",
+    title: "Fresh tilapia ingredients at your fingertips",
     description:
       "Need ingredients to cook your own tilapia? We deliver fresh fish, spices, and cooking essentials from local Kenyan stores in minutes.",
     features: ["Fresh ingredients", "Local store partnerships", "Same-day delivery"],
@@ -42,7 +42,7 @@ const sections = [
   },
   {
     id: 4,
-    title: "Convenience stores at your fingertips",
+    title: "Quick access to local convenience stores",
     description:
       "From snacks to household items, get everything delivered from your neighborhood convenience stores across Kenya alongside your tilapia order.",
     features: ["24/7 availability", "Instant delivery", "Wide selection"],

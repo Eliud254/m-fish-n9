@@ -5,13 +5,13 @@ import Image from "next/image"
 
 const products = [
   {
-    title: "Premium tilapia essentials from top suppliers",
+    title: "Quality tilapia from trusted Kenyan suppliers",
     description: "Get the freshest tilapia and cooking ingredients from our trusted partner suppliers.",
     image: "/mfish-delivery-bag.jpg",
     cta: "Shop ingredients",
   },
   {
-    title: "Fresh catch for any occasion",
+    title: "Perfect tilapia for every moment",
     description: "From family dinners to special celebrations, we have the perfect tilapia dishes for every moment.",
     image: "/mfish-friends-indoor.jpg",
     cta: "Browse menu",
@@ -20,14 +20,14 @@ const products = [
 
 const additionalServices = [
   {
-    title: "Restock the kitchen",
+    title: "Regular tilapia delivery service",
     description:
       "Keep your kitchen stocked with fresh tilapia and cooking essentials. Set up recurring deliveries for convenience.",
     image: "/mfish-delivery-box.jpg",
     cta: "Set up delivery",
   },
   {
-    title: "What your family needs, and wants",
+    title: "Family-sized meals everyone will love",
     description: "Perfect combo meals for the whole family! We deliver complete meals with drinks and sides.",
     image: "/mfish-family-picnic.jpg",
     cta: "Order family combo",
