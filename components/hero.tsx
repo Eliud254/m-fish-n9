@@ -119,22 +119,22 @@ export function Hero() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent z-10"></div>
                     
                     {/* Slider Image */}
-                    <Image
+                  <Image
                       src={image.src}
                       alt={image.alt}
                       fill
                       className="object-cover object-center"
                       sizes="(max-width: 768px) 100vw, 50vw"
                       priority={index === 0}
-                    />
+                  />
                     
                     {/* Caption */}
                     <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/70 to-transparent z-10">
                       <p className="text-white text-base font-medium max-w-md tracking-wide">
                         {image.caption}
                       </p>
-                    </div>
-                  </div>
+                </div>
+              </div>
                 ))}
                 
                 {/* Navigation Arrows */}
@@ -163,7 +163,7 @@ export function Hero() {
                         currentImage === index ? "bg-white scale-125" : "bg-white/50"
                       }`}
                       aria-label={`Go to image ${index + 1}`}
-                    />
+                  />
                   ))}
                 </div>
               </div>

@@ -1,17 +1,22 @@
+"use client"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Star, Plus, Heart, Clock } from "lucide-react"
+import { Star, Plus, Heart, Clock, ShoppingCart, ShoppingBag, X, ChevronUp, ChevronDown } from "lucide-react"
 import Image from "next/image"
+import { useCart, CartItem } from "./cart-context"
+import { formatPrice } from "@/lib/utils"
+import { useRouter } from "next/navigation"
 
 const menuItems = [
   {
-    id: 1,
+    id: "item-1",
     name: "Signature Crispy Tilapia Bucket",
     description: "8 pieces of our signature crispy tilapia with a special blend of Kenyan spices and herbs",
-    price: 24.99,
-    originalPrice: 29.99,
-    image: "/placeholder.svg?height=400&width=400",
+    price: 2499,
+    originalPrice: 2999,
+    image: "/fried-tilapia.jpg",
     rating: 4.8,
     reviews: 1247,
     isPopular: true,
@@ -20,12 +25,12 @@ const menuItems = [
     calories: "580 cal",
   },
   {
-    id: 2,
+    id: "item-2",
     name: "Grilled Tilapia Supreme",
     description: "Premium grilled tilapia fillet with East African herbs, lemon butter sauce, and seasonal vegetables",
-    price: 18.99,
+    price: 1899,
     originalPrice: null,
-    image: "/placeholder.svg?height=400&width=400",
+    image: "/mfish-box-1.jpg",
     rating: 4.9,
     reviews: 892,
     isPopular: false,
@@ -34,11 +39,11 @@ const menuItems = [
     calories: "420 cal",
   },
   {
-    id: 3,
+    id: "item-3",
     name: "Classic Fish & Chips Deluxe",
     description: "Golden-fried tilapia fillet with crispy potato wedges, fresh lemon slices, and our signature M-fish tartar sauce",
-    price: 16.99,
-    originalPrice: 19.99,
+    price: 1699,
+    originalPrice: 1999,
     image: "/fried-tilapia.jpg",
     rating: 4.7,
     reviews: 2156,
@@ -48,12 +53,12 @@ const menuItems = [
     calories: "720 cal",
   },
   {
-    id: 4,
+    id: "item-4",
     name: "Spicy Masala Tilapia Bites",
     description: "Tender tilapia pieces with our signature Kenyan masala spice blend and cooling mint yogurt dip",
-    price: 14.99,
+    price: 1499,
     originalPrice: null,
-    image: "/placeholder.svg?height=400&width=400",
+    image: "/mfish-box-2.jpg",
     rating: 4.6,
     reviews: 743,
     isPopular: false,
@@ -62,12 +67,12 @@ const menuItems = [
     calories: "380 cal",
   },
   {
-    id: 5,
+    id: "item-5",
     name: "Gourmet Tilapia Burger",
     description: "Artisan brioche bun with crispy tilapia, avocado, arugula, tomato, and spicy M-fish sauce",
-    price: 12.99,
-    originalPrice: 15.99,
-    image: "/placeholder.svg?height=400&width=400",
+    price: 1299,
+    originalPrice: 1599,
+    image: "/mfish-box-3.jpg",
     rating: 4.8,
     reviews: 1089,
     isPopular: true,
@@ -76,12 +81,12 @@ const menuItems = [
     calories: "520 cal",
   },
   {
-    id: 6,
+    id: "item-6",
     name: "Family Feast Extravaganza",
     description: "12 pieces of mixed tilapia flavors, large fries, coleslaw, dinner rolls, and 4 drinks - perfect for sharing",
-    price: 39.99,
-    originalPrice: 49.99,
-    image: "/placeholder.svg?height=400&width=400",
+    price: 3999,
+    originalPrice: 4999,
+    image: "/mfish-box-4.jpg",
     rating: 4.9,
     reviews: 567,
     isPopular: true,
@@ -92,9 +97,116 @@ const menuItems = [
 ]
 
 export function FeaturedMenu() {
+  const { addToCart, cart, removeFromCart, updateQuantity } = useCart()
+  const router = useRouter()
+  
+  const handleAddToCart = (item: typeof menuItems[0]) => {
+    // Extract only the properties needed for CartItem
+    const cartItem: Omit<CartItem, 'quantity'> = {
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      image: item.image
+    }
+    
+    // Just add to cart without opening drawer or redirecting
+    addToCart(cartItem)
+  }
+  
+  // Handle checkout
+  const handleCheckout = () => {
+    router.push('/checkout')
+  }
+  
   return (
-    <section id="menu" className="py-24 bg-gradient-to-b from-gray-50 to-white">
+    <section id="menu" className="py-24 bg-gradient-to-b from-red-50 to-white">
       <div className="container px-4">
+        {/* Cart Summary */}
+        {cart.itemCount > 0 && (
+          <div className="bg-white shadow-lg rounded-xl overflow-hidden mb-10 max-w-sm mx-auto border border-gray-100">
+            {/* Cart Header */}
+            <div className="px-4 py-3 flex items-center justify-between bg-gradient-to-r from-red-50 to-white">
+              <div className="flex items-center">
+                <div className="bg-red-600 rounded-full p-2 mr-3">
+                  <ShoppingBag className="h-4 w-4 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Your Cart</p>
+                  <p className="text-xs font-medium text-gray-500">{cart.itemCount} item{cart.itemCount !== 1 ? 's' : ''} · KSh {formatPrice(cart.total)}</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Cart Items - Always visible */}
+            <div className="px-4 py-2 max-h-64 overflow-y-auto divide-y divide-gray-100">
+              {cart.items.map((item) => (
+                <div key={item.id} className="flex items-center py-3 group">
+                  <div className="relative h-12 w-12 overflow-hidden rounded-lg flex-shrink-0 border border-gray-100">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      className="object-cover"
+                      sizes="48px"
+                    />
+                  </div>
+                  <div className="ml-3 flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-800 truncate">{item.name}</p>
+                    <div className="flex items-center justify-between mt-1">
+                      <div className="flex items-center">
+                        <div className="flex items-center border border-gray-200 rounded-full overflow-hidden">
+                          <button 
+                            className="h-5 w-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateQuantity(item.id, item.quantity - 1);
+                            }}
+                            aria-label="Decrease quantity"
+                          >
+                            <span className="text-xs font-bold text-gray-600">-</span>
+                          </button>
+                          <span className="w-5 h-5 flex items-center justify-center text-xs font-medium text-gray-700">{item.quantity}</span>
+                          <button 
+                            className="h-5 w-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateQuantity(item.id, item.quantity + 1);
+                            }}
+                            aria-label="Increase quantity"
+                          >
+                            <span className="text-xs font-bold text-gray-600">+</span>
+                          </button>
+                        </div>
+                        <p className="text-xs text-gray-600 ml-2">× KSh {formatPrice(item.price)}</p>
+                      </div>
+                      <button 
+                        className="text-red-500 hover:text-white bg-gray-100 hover:bg-red-500 transition-all p-2 rounded-full flex items-center justify-center"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFromCart(item.id);
+                        }}
+                        aria-label={`Remove ${item.name} from cart`}
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            {/* Cart Footer - Always visible */}
+            <div className="p-4 bg-gray-50">
+              <Button 
+                className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-2.5 rounded-lg font-medium shadow-sm"
+                onClick={handleCheckout}
+              >
+                Proceed to Checkout
+              </Button>
+            </div>
+          </div>
+        )}
+        
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 bg-red-100 text-red-600 rounded-full px-6 py-2 text-sm font-semibold mb-6">
             <Star className="h-4 w-4 fill-current" />
@@ -109,7 +221,7 @@ export function FeaturedMenu() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {menuItems.map((item, index) => (
+          {menuItems.map((item) => (
             <Card
               key={item.id}
               className="group hover-lift border-0 shadow-lg hover:shadow-2xl bg-white rounded-3xl overflow-hidden transition-all duration-500"
@@ -176,14 +288,18 @@ export function FeaturedMenu() {
 
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <span className="text-3xl font-black text-red-600">${item.price}</span>
+                      <span className="text-3xl font-black text-red-600">KSh {formatPrice(item.price)}</span>
                       {item.originalPrice && (
-                        <span className="text-lg text-gray-400 line-through font-medium">${item.originalPrice}</span>
+                        <span className="text-lg text-gray-400 line-through font-medium">KSh {formatPrice(item.originalPrice)}</span>
                       )}
                     </div>
-                    <Button className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-full px-6 py-3 font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Order Now
+                    <Button 
+                      onClick={() => handleAddToCart(item)} 
+                      className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 rounded-full px-6 py-3 font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
+                      aria-label={`Add ${item.name} to cart`}
+                    >
+                      <ShoppingCart className="h-4 w-4 mr-2" />
+                      Add to Cart
                     </Button>
                   </div>
                 </div>
@@ -195,12 +311,34 @@ export function FeaturedMenu() {
         <div className="text-center mt-16">
           <Button
             size="lg"
-            className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-12 py-4 rounded-full font-semibold text-lg shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
+            className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-12 py-4 rounded-full font-semibold text-lg shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
           >
             Explore All Flavors
           </Button>
         </div>
       </div>
+      
+      <style jsx global>{`
+        .text-gradient {
+          background: linear-gradient(to right, #f87171, #ef4444, #dc2626);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+        
+        .glass-effect {
+          background: rgba(0, 0, 0, 0.3);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+        }
+        
+        .hover-lift {
+          transition: transform 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+          transform: translateY(-8px);
+        }
+      `}</style>
     </section>
   )
 }

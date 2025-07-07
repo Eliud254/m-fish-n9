@@ -10,7 +10,7 @@ export function Footer() {
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
           <div className="space-y-5">
-            <Image src="/logo.png" alt="M-fish" width={120} height={40} className="h-10 w-auto brightness-0 invert" />
+            <Image src="/logo.png" alt="M-fish" width={120} height={40} className="h-10 w-auto brightness-0 invert" priority />
             <p className="text-gray-400 leading-relaxed tracking-wide text-sm">
               Fresh tilapia dishes delivered fast across Kenya. Quality you can taste, service you can trust.
             </p>
