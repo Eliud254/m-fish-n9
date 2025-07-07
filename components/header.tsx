@@ -27,7 +27,7 @@ export function Header() {
   const handleCartClick = () => {
     router.push('/checkout')
   }
-  
+
   return (
     <header
       className={`sticky top-0 z-40 w-full transition-all duration-200 ${
@@ -38,7 +38,7 @@ export function Header() {
     >
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
-          {/* Logo */}
+        {/* Logo */}
           <Link href="/" className="flex items-center">
             <Image
               src="/logo.png"
@@ -58,17 +58,17 @@ export function Header() {
                 <Button variant="ghost" className="text-gray-600 hover:text-red-600 hover:bg-red-50 px-4 py-2 h-9">
                   Login
                 </Button>
-              </Link>
+          </Link>
               <Link href="/register">
                 <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 h-9 shadow-sm">
                   Sign Up
                 </Button>
-              </Link>
+          </Link>
             </div>
-            
+
             {/* Cart Button */}
-            <Button 
-              variant="ghost" 
+          <Button
+            variant="ghost"
               size="icon" 
               className="relative group"
               aria-label="Go to checkout"
@@ -81,10 +81,10 @@ export function Header() {
                   {cart.itemCount}
                 </span>
               )}
-            </Button>
+          </Button>
             
-            <Button
-              variant="ghost"
+          <Button
+            variant="ghost"
               size="icon"
               className="md:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -95,11 +95,11 @@ export function Header() {
                 <Menu className="h-6 w-6" />
               )}
               <span className="sr-only">Toggle menu</span>
-            </Button>
+          </Button>
           </div>
         </div>
-      </div>
-      
+        </div>
+
       {/* Mobile Navigation */}
       {isMobileMenuOpen && (
         <div className="md:hidden bg-white border-t">
@@ -134,10 +134,10 @@ export function Header() {
                     {cart.itemCount}
                   </span>
                 )}
-              </Button>
-            </div>
-          </nav>
-        </div>
+                </Button>
+              </div>
+            </nav>
+      </div>
       )}
     </header>
   )

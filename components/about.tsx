@@ -93,13 +93,13 @@ export function About() {
           <div className="relative animate-fadeIn">
             <div className="relative rounded-2xl shadow-2xl overflow-hidden transform hover:scale-[1.02] transition-all duration-500">
               <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-black/10 to-transparent z-10"></div>
-              <Image
+            <Image
                 src="/mfish-box-4.jpg"
                 alt="M-Fish Premium Tilapia"
                 width={600}
                 height={600}
                 className="w-full h-[500px] object-cover"
-              />
+            />
             </div>
             <Card className="absolute -bottom-6 -left-6 bg-white shadow-xl card-hover">
               <CardContent className="p-6 text-center">
