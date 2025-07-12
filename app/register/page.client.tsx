@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, Mail, Lock, User, Phone, Loader2, CheckCircle2 } from "lucide-react"
+import { ArrowLeft, Mail, Lock, User, Phone, Loader2, CheckCircle2, AlertCircle } from "lucide-react"
+import { useAuth } from "@/components/auth-context"
 
 export function RegisterClient() {
   const router = useRouter()
@@ -18,7 +19,6 @@ export function RegisterClient() {
   const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
   const [passwordStrength, setPasswordStrength] = useState(0)
   
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -35,16 +35,29 @@ export function RegisterClient() {
     setPasswordStrength(strength)
   }
   
+  const { register, isLoading } = useAuth()
+  const [error, setError] = useState("")
+  
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
+    setError("")
     
-    // Simulate registration
-    setTimeout(() => {
-      setIsLoading(false)
-      // Redirect to home page after successful registration
-      router.push("/")
-    }, 1500)
+    // Validate passwords match
+    if (password !== confirmPassword) {
+      setError("Passwords do not match")
+      return
+    }
+    
+    try {
+      await register({
+        name: fullName,
+        email,
+        phone,
+        password
+      })
+    } catch (error) {
+      setError("Registration failed. Please try again.")
+    }
   }
   
   return (
@@ -103,12 +116,19 @@ export function RegisterClient() {
               <p className="text-sm text-gray-600">Sign up to start ordering</p>
             </div>
             
+            {error && (
+              <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 flex items-start">
+                <AlertCircle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            
             {/* Social Registration Buttons */}
             <div className="space-y-2 mb-5">
               <Button 
                 variant="outline" 
                 className="w-full justify-center py-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 shadow-sm text-sm"
-                onClick={() => setIsLoading(true)}
+                disabled={isLoading}
               >
                 <Image src="/google-logo.svg" alt="Google" width={16} height={16} className="mr-2" />
                 <span className="font-medium">Sign up with Google</span>
@@ -117,7 +137,7 @@ export function RegisterClient() {
               <Button 
                 variant="outline" 
                 className="w-full justify-center py-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 shadow-sm text-sm"
-                onClick={() => setIsLoading(true)}
+                disabled={isLoading}
               >
                 <Image src="/facebook-logo.svg" alt="Facebook" width={16} height={16} className="mr-2" />
                 <span className="font-medium">Sign up with Facebook</span>
@@ -126,7 +146,7 @@ export function RegisterClient() {
               <Button 
                 variant="outline" 
                 className="w-full justify-center py-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 shadow-sm text-sm"
-                onClick={() => setIsLoading(true)}
+                disabled={isLoading}
               >
                 <Image src="/apple-logo.svg" alt="Apple" width={16} height={16} className="mr-2" />
                 <span className="font-medium">Sign up with Apple</span>

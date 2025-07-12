@@ -20,6 +20,7 @@ import {
   HelpCircle
 } from "lucide-react"
 import Image from "next/image"
+import { useAuth } from "@/components/auth-context"
 
 interface AdminSidebarProps {
   isOpen: boolean
@@ -28,6 +29,7 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ isOpen, setIsOpen }: AdminSidebarProps) {
   const pathname = usePathname()
+  const { user, logout } = useAuth()
   
   const menuItems = [
     {
@@ -259,10 +261,13 @@ export function AdminSidebar({ isOpen, setIsOpen }: AdminSidebarProps) {
                 />
               </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-gray-900">John Doe</p>
+                <p className="text-sm font-medium text-gray-900">{user?.name || "Admin User"}</p>
                 <p className="text-xs text-gray-500">Administrator</p>
               </div>
-              <button className="ml-auto p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50">
+              <button 
+                onClick={logout}
+                className="ml-auto p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50"
+              >
                 <LogOut className="h-5 w-5" />
               </button>
             </div>

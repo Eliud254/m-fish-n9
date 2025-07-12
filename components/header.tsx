@@ -3,15 +3,17 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Menu, X, User, ShoppingCart } from "lucide-react"
+import { Menu, X, User, ShoppingCart, LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCart } from "./cart-context"
+import { useAuth } from "@/components/auth-context"
 import { useRouter } from "next/navigation"
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const { cart } = useCart()
+  const { user, logout, isAuthenticated } = useAuth()
   const router = useRouter()
   
   // Handle scroll event to change header style
@@ -54,16 +56,32 @@ export function Header() {
           {/* Auth & Cart */}
           <div className="flex items-center space-x-3">
             <div className="hidden md:flex items-center space-x-2">
-              <Link href="/login">
-                <Button variant="ghost" className="text-gray-600 hover:text-red-600 hover:bg-red-50 px-4 py-2 h-9">
-                  Login
-                </Button>
-          </Link>
-              <Link href="/register">
-                <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 h-9 shadow-sm">
-                  Sign Up
-                </Button>
-          </Link>
+              {isAuthenticated ? (
+                <>
+                  <span className="text-sm text-gray-600">Welcome, {user?.name}</span>
+                  <Button 
+                    variant="ghost" 
+                    className="text-gray-600 hover:text-red-600 hover:bg-red-50 px-4 py-2 h-9"
+                    onClick={logout}
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link href="/login">
+                    <Button variant="ghost" className="text-gray-600 hover:text-red-600 hover:bg-red-50 px-4 py-2 h-9">
+                      Login
+                    </Button>
+                  </Link>
+                  <Link href="/register">
+                    <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 h-9 shadow-sm">
+                      Sign Up
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Cart Button */}
@@ -105,19 +123,41 @@ export function Header() {
         <div className="md:hidden bg-white border-t">
           <nav className="container mx-auto px-4 py-4 flex flex-col space-y-4">
             <div className="border-t border-gray-100 pt-4 mt-2 flex flex-col space-y-3">
-              <Link
-                href="/login"
-                className="text-gray-600 hover:text-red-600 font-medium transition-colors py-2 flex items-center"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <User className="h-4 w-4 mr-2" />
-                Login
-              </Link>
-              <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white w-full justify-center">
-                  Sign Up
-                </Button>
-              </Link>
+              {isAuthenticated ? (
+                <>
+                  <div className="text-gray-600 font-medium py-2 flex items-center">
+                    <User className="h-4 w-4 mr-2" />
+                    Welcome, {user?.name}
+                  </div>
+                  <Button 
+                    variant="outline"
+                    className="w-full justify-center"
+                    onClick={() => {
+                      logout()
+                      setIsMobileMenuOpen(false)
+                    }}
+                  >
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Logout
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="text-gray-600 hover:text-red-600 font-medium transition-colors py-2 flex items-center"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <User className="h-4 w-4 mr-2" />
+                    Login
+                  </Link>
+                  <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white w-full justify-center">
+                      Sign Up
+                    </Button>
+                  </Link>
+                </>
+              )}
               <Button 
                 variant="outline" 
                 className="w-full justify-center flex items-center group relative overflow-hidden"

@@ -8,27 +8,28 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
-import { ArrowLeft, Mail, Lock, Loader2 } from "lucide-react"
+import { ArrowLeft, Mail, Lock, Loader2, AlertCircle } from "lucide-react"
+import { useAuth } from "@/components/auth-context"
 
 export function LoginClient() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectUrl = searchParams.get("redirect") || "/"
+  const redirectUrl = searchParams.get("redirect") || "/menu"
+  const { login, isLoading } = useAuth()
   
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
   
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
+    setError("")
     
-    // Simulate authentication
-    setTimeout(() => {
-      setIsLoading(false)
-      // Redirect back to the checkout page or wherever the user came from
-      router.push(redirectUrl)
-    }, 1500)
+    try {
+      await login(email, password)
+    } catch (error) {
+      setError("Invalid email or password. Please try again.")
+    }
   }
   
   return (
@@ -53,6 +54,13 @@ export function LoginClient() {
               <h1 className="text-2xl font-bold text-gray-900">Welcome Back</h1>
               <p className="text-sm text-gray-600">Sign in to your account</p>
             </div>
+            
+            {error && (
+              <div className="bg-red-50 text-red-600 p-3 rounded-md mb-4 flex items-start">
+                <AlertCircle className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
             
             {/* Social Login Buttons */}
             <div className="space-y-2 mb-5">
