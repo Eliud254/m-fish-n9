@@ -32,51 +32,82 @@ export function Header() {
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-200 ${
-        isScrolled
-          ? "bg-white/90 backdrop-blur-md shadow-sm"
-          : "bg-transparent"
+      className={`sticky top-0 z-50 w-full transition-all duration-300 bg-white shadow-sm ${
+        isScrolled ? "shadow-md" : ""
       }`}
     >
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-2">
         <div className="flex items-center justify-between">
-        {/* Logo */}
-          <Link href="/" className="flex items-center">
-            <Image
-              src="/logo.png"
-              alt="M-Fish Logo"
-              width={120}
-              height={40}
-              className="h-10 w-auto"
-              priority
-            />
-            <span className="ml-2 text-xl font-bold text-gray-900">M-Fish</span>
+          {/* Enhanced Logo - Larger Size */}
+          <Link 
+            href="/" 
+            className="flex items-center group transition-transform duration-300 hover:scale-105 font-bold"
+          >
+            <div className="relative">
+              <Image
+                src="/logo.png"
+                alt="M-Fish Logo"
+                width={240}
+                height={124}
+                className="h-20 sm:h-28 w-auto object-contain drop-shadow-md group-hover:drop-shadow-lg transition-all duration-300"
+                priority
+              />
+            </div>
           </Link>
           
-          {/* Auth & Cart */}
-          <div className="flex items-center space-x-3">
-            <div className="hidden md:flex items-center space-x-2">
+          {/* Navigation Links - KFC Style */}
+          <nav className="hidden lg:flex items-center gap-4">
+            <Link 
+              href="/menu" 
+              className="text-sm font-semibold text-gray-700 hover:text-red-600 transition-colors duration-300"
+            >
+              OUR MENU
+            </Link>
+            <Link 
+              href="#" 
+              className="text-sm font-semibold text-gray-700 hover:text-red-600 transition-colors duration-300"
+            >
+              COUPON WALLET
+            </Link>
+            <Link 
+              href="#" 
+              className="text-sm font-semibold text-gray-700 hover:text-red-600 transition-colors duration-300"
+            >
+              FIND A M-FISH
+            </Link>
+          </nav>
+          
+          {/* Auth & Cart - Enhanced Styling */}
+          <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               {isAuthenticated ? (
                 <>
-                  <span className="text-sm text-gray-600">Welcome, {user?.name}</span>
+                  <span className="text-sm font-medium text-gray-700">
+                    Welcome, <span className="font-semibold">{user?.name}</span>
+                  </span>
                   <Button 
                     variant="ghost" 
-                    className="text-gray-600 hover:text-red-600 hover:bg-red-50 px-4 py-2 h-9"
+                    size="sm"
+                    className="transition-all duration-300 px-3 h-8 text-sm font-medium text-gray-700 hover:text-red-600 hover:bg-red-50"
                     onClick={logout}
                   >
-                    <LogOut className="h-4 w-4 mr-2" />
+                    <LogOut className="h-3.5 w-3.5 mr-1.5" />
                     Logout
                   </Button>
                 </>
               ) : (
                 <>
                   <Link href="/login">
-                    <Button variant="ghost" className="text-gray-600 hover:text-red-600 hover:bg-red-50 px-4 py-2 h-9">
-                      Login
+                    <Button 
+                      variant="ghost" 
+                      className="transition-all duration-300 px-5 py-2 h-10 font-semibold flex items-center gap-2 text-gray-700 hover:text-red-600 hover:bg-red-50"
+                    >
+                      <User className="h-4 w-4" />
+                      Sign In
                     </Button>
                   </Link>
                   <Link href="/register">
-                    <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-4 py-2 h-9 shadow-sm">
+                    <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white px-6 py-2 h-10 font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
                       Sign Up
                     </Button>
                   </Link>
@@ -84,27 +115,31 @@ export function Header() {
               )}
             </div>
 
-            {/* Cart Button */}
-          <Button
-            variant="ghost"
+            {/* Enhanced Cart Button */}
+            <Button
+              variant="ghost"
               size="icon" 
-              className="relative group"
+              className="relative group transition-all duration-300 h-10 w-10 hover:bg-red-50"
               aria-label="Go to checkout"
               onClick={handleCartClick}
             >
-              <div className={`absolute inset-0 rounded-full transition-colors ${cart.itemCount > 0 ? 'group-hover:bg-red-50' : ''}`}></div>
-              <ShoppingCart className={`h-5 w-5 transition-colors ${cart.itemCount > 0 ? 'text-red-600' : 'text-gray-600'}`} />
+              <ShoppingCart className={`h-5 w-5 transition-all duration-300 ${
+                cart.itemCount > 0 
+                  ? "text-red-600" 
+                  : "text-gray-700"
+              }`} />
               {cart.itemCount > 0 && (
-                <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-red-500 to-red-600 text-xs font-medium text-white shadow-sm">
+                <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-red-500 to-red-600 text-xs font-bold text-white shadow-lg animate-pulse">
                   {cart.itemCount}
                 </span>
               )}
-          </Button>
+            </Button>
             
-          <Button
-            variant="ghost"
+            {/* Mobile Menu Button */}
+            <Button
+              variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="md:hidden h-10 w-10 transition-all duration-300 text-gray-700 hover:bg-gray-100"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? (
@@ -113,25 +148,25 @@ export function Header() {
                 <Menu className="h-6 w-6" />
               )}
               <span className="sr-only">Toggle menu</span>
-          </Button>
+            </Button>
           </div>
         </div>
-        </div>
+      </div>
 
-      {/* Mobile Navigation */}
+      {/* Enhanced Mobile Navigation */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-t">
-          <nav className="container mx-auto px-4 py-4 flex flex-col space-y-4">
-            <div className="border-t border-gray-100 pt-4 mt-2 flex flex-col space-y-3">
+        <div className="md:hidden bg-white/98 backdrop-blur-lg border-t border-gray-200 shadow-lg animate-in slide-in-from-top-2 duration-300">
+          <nav className="container mx-auto px-4 py-6 flex flex-col space-y-4">
+            <div className="flex flex-col space-y-3">
               {isAuthenticated ? (
                 <>
-                  <div className="text-gray-600 font-medium py-2 flex items-center">
-                    <User className="h-4 w-4 mr-2" />
-                    Welcome, {user?.name}
+                  <div className="text-gray-700 font-semibold py-3 flex items-center border-b border-gray-100 pb-4">
+                    <User className="h-5 w-5 mr-3 text-red-600" />
+                    <span>Welcome, <span className="font-bold">{user?.name}</span></span>
                   </div>
                   <Button 
                     variant="outline"
-                    className="w-full justify-center"
+                    className="w-full justify-center h-11 font-semibold border-2 hover:border-red-500 hover:text-red-600 transition-all duration-300"
                     onClick={() => {
                       logout()
                       setIsMobileMenuOpen(false)
@@ -145,14 +180,14 @@ export function Header() {
                 <>
                   <Link
                     href="/login"
-                    className="text-gray-600 hover:text-red-600 font-medium transition-colors py-2 flex items-center"
+                    className="text-gray-700 hover:text-red-600 font-semibold transition-colors py-3 flex items-center border-b border-gray-100"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
-                    <User className="h-4 w-4 mr-2" />
+                    <User className="h-5 w-5 mr-3 text-red-600" />
                     Login
                   </Link>
                   <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white w-full justify-center">
+                    <Button className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white w-full justify-center h-11 font-semibold shadow-lg hover:shadow-xl transition-all duration-300">
                       Sign Up
                     </Button>
                   </Link>
@@ -160,24 +195,24 @@ export function Header() {
               )}
               <Button 
                 variant="outline" 
-                className="w-full justify-center flex items-center group relative overflow-hidden"
+                className="w-full justify-center flex items-center group relative overflow-hidden h-11 font-semibold border-2 hover:border-red-500 hover:text-red-600 transition-all duration-300 mt-4"
                 onClick={() => {
                   setIsMobileMenuOpen(false)
                   router.push('/checkout')
                 }}
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <ShoppingCart className={`h-4 w-4 mr-2 ${cart.itemCount > 0 ? 'text-red-600' : ''}`} />
+                <ShoppingCart className={`h-5 w-5 mr-2 ${cart.itemCount > 0 ? 'text-red-600' : ''}`} />
                 Go to Checkout
                 {cart.itemCount > 0 && (
-                  <span className="ml-2 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs rounded-full px-2 py-0.5">
+                  <span className="ml-2 bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold rounded-full px-2.5 py-1 shadow-md">
                     {cart.itemCount}
                   </span>
                 )}
-                </Button>
-              </div>
-            </nav>
-      </div>
+              </Button>
+            </div>
+          </nav>
+        </div>
       )}
     </header>
   )
