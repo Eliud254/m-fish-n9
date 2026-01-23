@@ -126,6 +126,37 @@ export function CheckoutClient() {
   // Get selected payment method details
   const selectedPaymentDetails = paymentMethods.find(p => p.id === paymentMethod)
   
+  // Form field component for better reusability
+  const FormField = ({ label, name, type = 'text', required = true, ...props }: { label: string; name: string; type?: string; required?: boolean; [key: string]: any }) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={name} className="text-sm font-medium text-gray-700">
+        {label} {required && <span className="text-red-500">*</span>}
+      </Label>
+      {type === 'textarea' ? (
+        <textarea
+          id={name}
+          name={name}
+          required={required}
+          className="flex w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50 min-h-[100px]"
+          value={formData[name as keyof typeof formData] as string}
+          onChange={handleInputChange}
+          {...props}
+        />
+      ) : (
+        <Input
+          id={name}
+          name={name}
+          type={type}
+          required={required}
+          className="w-full rounded-lg border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500"
+          value={formData[name as keyof typeof formData] as string}
+          onChange={handleInputChange}
+          {...props}
+        />
+      )}
+    </div>
+  )
+
   // Order confirmation screen
   if (orderPlaced) {
     return (
@@ -163,12 +194,12 @@ export function CheckoutClient() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Delivery Fee ({selectedZone.name})</span>
-                  <span className="font-medium text-red-600">KSh {formatPrice(deliveryFee)}</span>
+                  <span className="font-medium text-red-600">KSh {formatPrice(selectedZone.fee)}</span>
                 </div>
                 <Separator className="my-2" />
                 <div className="flex justify-between font-medium">
                   <span>Total</span>
-                  <span className="text-lg text-red-600 font-bold">KSh {formatPrice(total)}</span>
+                  <span className="text-lg text-red-600 font-bold">KSh {formatPrice(subtotal + selectedZone.fee)}</span>
                 </div>
               </div>
               
@@ -200,7 +231,9 @@ export function CheckoutClient() {
                       <CreditCard className="h-3.5 w-3.5 text-red-600" />
                     </div>
                     <div className="ml-3">
-                      <p className="text-sm text-gray-600">{selectedPaymentDetails?.name}</p>
+                      <p className="text-sm text-gray-600">
+                        {paymentMethods.find(method => method.id === paymentMethod)?.name}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -226,361 +259,366 @@ export function CheckoutClient() {
   }
   
   return (
-    <div className="container mx-auto px-4 py-8 bg-gray-50 min-h-screen">
-      <div className="max-w-3xl mx-auto">
-        <div className="mb-6">
-          <Link 
-            href="/menu" 
-            className="inline-flex items-center px-4 py-2 bg-white shadow-sm rounded-full text-red-600 hover:bg-red-50 transition-colors border border-red-100"
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Menu
-          </Link>
-          <h1 className="text-3xl font-bold mt-3 text-gray-900">Checkout</h1>
-        </div>
-        
-        {/* Checkout Steps */}
-        <div className="mb-8">
-          <div className="flex items-center">
-            <div 
-              className={`flex items-center justify-center w-10 h-10 rounded-full ${
-                step === 1 ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md' : 
-                step > 1 ? 'bg-gradient-to-r from-green-400 to-green-500 text-white shadow-md' : 'bg-white text-gray-400 border border-gray-200'
-              }`}
-            >
-              {step > 1 ? <Check className="h-5 w-5" /> : "1"}
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      {/* Progress Steps */}
+      <div className="mb-12">
+        <div className="flex items-center justify-between relative">
+          {[1, 2, 3].map((stepNum) => (
+            <div key={stepNum} className="flex flex-col items-center z-10">
+              <div 
+                className={`flex h-12 w-12 items-center justify-center rounded-full border-2 ${step >= stepNum ? 'border-red-600 bg-white text-red-600' : 'border-gray-200 bg-gray-50 text-gray-400'} font-semibold transition-all duration-300`}
+              >
+                {stepNum}
+              </div>
+              <span className={`mt-3 text-sm font-medium ${step >= stepNum ? 'text-gray-900' : 'text-gray-400'} transition-colors`}>
+                {stepNum === 1 ? 'Delivery' : stepNum === 2 ? 'Review' : 'Payment'}
+              </span>
             </div>
-            <div className={`flex-1 h-1 mx-2 rounded-full ${step > 1 ? 'bg-gradient-to-r from-green-400 to-green-500' : 'bg-gray-200'}`}></div>
+          ))}
+          <div className="absolute top-6 left-0 right-0 h-1 bg-gray-100 -z-10">
             <div 
-              className={`flex items-center justify-center w-10 h-10 rounded-full ${
-                step === 2 ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md' : 
-                step > 2 ? 'bg-gradient-to-r from-green-400 to-green-500 text-white shadow-md' : 'bg-white text-gray-400 border border-gray-200'
-              }`}
-            >
-              {step > 2 ? <Check className="h-5 w-5" /> : "2"}
-            </div>
-            <div className={`flex-1 h-1 mx-2 rounded-full ${step > 2 ? 'bg-gradient-to-r from-green-400 to-green-500' : 'bg-gray-200'}`}></div>
-            <div 
-              className={`flex items-center justify-center w-10 h-10 rounded-full ${
-                step === 3 ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-md' : 'bg-white text-gray-400 border border-gray-200'
-              }`}
-            >
-              3
-            </div>
-          </div>
-          <div className="flex justify-between mt-2 text-xs font-medium">
-            <span className={step === 1 ? 'text-red-600' : step > 1 ? 'text-green-500' : 'text-gray-500'}>Delivery</span>
-            <span className={step === 2 ? 'text-red-600' : step > 2 ? 'text-green-500' : 'text-gray-500'}>Review</span>
-            <span className={step === 3 ? 'text-red-600' : 'text-gray-500'}>Payment</span>
+              className="h-full bg-gradient-to-r from-red-500 to-red-600 transition-all duration-500 ease-in-out" 
+              style={{ width: step === 1 ? '0%' : step === 2 ? '50%' : '100%' }}
+            />
           </div>
         </div>
-        
-        {/* Step 1: Delivery Details */}
+      </div>
+      
+      {/* Checkout Steps */}
+      <div className="space-y-12">
         {step === 1 && (
-          <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-            <form onSubmit={handleNextStep} className="space-y-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="fullName" className="text-gray-700 font-medium">Full Name</Label>
-                  <Input 
-                    id="fullName" 
-                    name="fullName" 
-                    placeholder="Your name" 
-                    value={formData.fullName}
-                    onChange={handleInputChange}
-                    className="mt-1 border-gray-200 focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50"
-                    required
-                  />
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="mb-6 flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
+                  <Truck className="h-5 w-5 text-red-600" />
                 </div>
-                
-                <div>
-                  <Label htmlFor="phoneNumber" className="text-gray-700 font-medium">Phone Number</Label>
-                  <Input 
-                    id="phoneNumber" 
-                    name="phoneNumber" 
-                    placeholder="Your phone" 
-                    value={formData.phoneNumber}
-                    onChange={handleInputChange}
-                    className="mt-1 border-gray-200 focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50"
-                    required
-                  />
-                </div>
+                <h2 className="ml-3 text-xl font-semibold text-gray-900">Delivery Information</h2>
               </div>
               
-              <div>
-                <Label htmlFor="address" className="text-gray-700 font-medium">Delivery Address</Label>
-                <Input 
-                  id="address" 
-                  name="address" 
-                  placeholder="Your address" 
-                  value={formData.address}
-                  onChange={handleInputChange}
-                  className="mt-1 border-gray-200 focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50"
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="deliveryZone" className="flex items-center justify-between text-gray-700 font-medium">
-                  <span>Select Delivery Zone</span>
-                  <span className="text-sm font-medium text-red-600">
-                    +KSh {formatPrice(selectedZone.fee)}
-                  </span>
-                </Label>
-                <Select 
-                  value={selectedZone.id} 
-                  onValueChange={handleZoneChange}
-                >
-                  <SelectTrigger className="w-full mt-1 border-gray-200 focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50">
-                    <SelectValue placeholder="Select delivery zone" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {deliveryZones.map((zone) => (
-                      <SelectItem key={zone.id} value={zone.id}>
-                        <div className="flex items-center justify-between w-full">
-                          <span>{zone.name}</span>
-                          <span className="text-sm text-gray-500">+KSh {formatPrice(zone.fee)}</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-gray-500 mt-1.5 flex items-center">
-                  <Truck className="h-3 w-3 mr-1" />
-                  Estimated delivery time: 30-45 minutes
-                </p>
-              </div>
-              
-              <div>
-                <Label htmlFor="deliveryInstructions" className="text-gray-700 font-medium">Delivery Instructions (Optional)</Label>
-                <Input 
-                  id="deliveryInstructions" 
-                  name="deliveryInstructions" 
-                  placeholder="Any specific delivery instructions" 
-                  value={formData.deliveryInstructions}
-                  onChange={handleInputChange}
-                  className="mt-1 border-gray-200 focus:border-red-300 focus:ring focus:ring-red-200 focus:ring-opacity-50"
-                />
-              </div>
-              
-              <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 mt-6">
-                <h3 className="font-medium text-gray-700 mb-3">Order Summary</h3>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Subtotal</span>
-                    <span className="font-medium">KSh {formatPrice(subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center">
-                      <span className="text-gray-500">Delivery Fee</span>
-                      <div className="ml-1 group relative">
-                        <span className="cursor-help text-gray-400 text-xs rounded-full bg-gray-100 h-4 w-4 inline-flex items-center justify-center">?</span>
-                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-48 p-2 bg-gray-800 text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity z-10">
-                          Delivery fee varies based on your selected zone
-                        </div>
+              <form onSubmit={handleNextStep} className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+                {/* Left Column - Form */}
+                <div className="lg:col-span-2 space-y-6">
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <FormField 
+                      label="Full Name" 
+                      name="fullName"
+                      placeholder="John Doe"
+                    />
+                    
+                    <FormField 
+                      label="Phone Number" 
+                      name="phoneNumber"
+                      type="tel"
+                      placeholder="07XXXXXXXX"
+                    />
+                    
+                    <div className="md:col-span-2">
+                      <FormField 
+                        label="Delivery Address" 
+                        name="address"
+                        placeholder="House number, street, apartment (if any)"
+                      />
+                    </div>
+                    
+                    <div className="space-y-1.5 md:col-span-2">
+                      <Label className="text-sm font-medium text-gray-700">
+                        Delivery Zone <span className="text-red-500">*</span>
+                      </Label>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                        {deliveryZones.map((zone) => (
+                          <button
+                            key={zone.id}
+                            type="button"
+                            onClick={() => handleZoneChange(zone.id)}
+                            className={`flex items-center justify-between rounded-lg border p-4 text-left transition-all ${
+                              selectedZone.id === zone.id
+                                ? 'border-red-500 bg-red-50 ring-1 ring-red-500'
+                                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                            }`}
+                          >
+                            <div>
+                              <span className="block font-medium text-gray-900">{zone.name}</span>
+                              <span className="mt-1 block text-sm text-gray-500">
+                                KSh {formatPrice(zone.fee)} delivery
+                              </span>
+                            </div>
+                            {selectedZone.id === zone.id && (
+                              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white">
+                                <Check className="h-3.5 w-3.5" />
+                              </div>
+                            )}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                    <span className="font-medium text-red-600">+KSh {formatPrice(deliveryFee)}</span>
+                    
+                    <div className="md:col-span-2">
+                      <FormField 
+                        label="Delivery Instructions (Optional)" 
+                        name="deliveryInstructions"
+                        type="textarea"
+                        required={false}
+                        placeholder="Gate code, building color, landmarks, etc."
+                      />
+                    </div>
                   </div>
-                  <Separator className="my-2" />
-                  <div className="flex justify-between font-medium">
-                    <span>Total</span>
-                    <span className="text-lg text-red-600 font-bold">KSh {formatPrice(total)}</span>
-                  </div>
-                  <p className="text-xs text-gray-500 text-right mt-1">
-                    All prices include VAT
-                  </p>
                 </div>
-              </div>
-              
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-3 rounded-xl font-medium shadow-sm"
-              >
-                Continue to Review
-                <ChevronRight className="ml-1 h-4 w-4" />
-              </Button>
-            </form>
+                
+                {/* Right Column - Order Summary */}
+                <div className="lg:col-span-1 space-y-6">
+                  <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                    <div className="mb-6 flex items-center">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
+                        <ShoppingBag className="h-5 w-5 text-red-600" />
+                      </div>
+                      <h2 className="ml-3 text-xl font-semibold text-gray-900">Order Summary</h2>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      {cart.items.map((item) => (
+                        <div key={item.id} className="flex items-center justify-between border-b border-gray-100 pb-4">
+                          <div className="flex items-center space-x-4">
+                            <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl bg-gray-100">
+                              <Image
+                                src={item.image}
+                                alt={item.name}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                            <div>
+                              <h3 className="font-medium text-gray-900">{item.name}</h3>
+                              <p className="text-sm text-gray-500">
+                                {item.quantity} × KSh {formatPrice(item.price)}
+                              </p>
+                            </div>
+                          </div>
+                          <p className="font-medium text-gray-900">
+                            KSh {formatPrice(item.price * item.quantity)}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                    
+                    <div className="mt-6 space-y-3 border-t border-gray-100 pt-6">
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600">Subtotal ({cart.itemCount} items)</span>
+                        <span className="font-medium text-gray-900">KSh {formatPrice(subtotal)}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-gray-600">Delivery Fee</span>
+                        <span className="font-medium text-red-600">KSh {formatPrice(deliveryFee)}</span>
+                      </div>
+                      <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+                      <div className="flex items-center justify-between">
+                        <span className="text-lg font-bold text-gray-900">Total</span>
+                        <span className="text-xl font-bold text-red-600">KSh {formatPrice(total)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </form>
+            </div>
           </div>
         )}
         
-        {/* Step 2: Order Review */}
         {step === 2 && (
-          <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-4 text-gray-800">Order Summary</h2>
-                <div className="space-y-4 max-h-80 overflow-y-auto pr-2">
-                  {cart.items.map((item) => (
-                    <div key={item.id} className="flex items-center py-3 border-b border-gray-100 last:border-b-0">
-                      <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-gray-100 relative">
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="mb-6 flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
+                  <ShoppingBag className="h-5 w-5 text-red-600" />
+                </div>
+                <h2 className="ml-3 text-xl font-semibold text-gray-900">Order Summary</h2>
+              </div>
+              
+              <div className="space-y-4">
+                {cart.items.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between border-b border-gray-100 pb-4">
+                    <div className="flex items-center space-x-4">
+                      <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl bg-gray-100">
                         <Image
                           src={item.image}
                           alt={item.name}
                           fill
                           className="object-cover"
-                          sizes="64px"
                         />
                       </div>
-                      <div className="ml-4 flex-1">
-                        <h3 className="font-medium text-gray-800">{item.name}</h3>
-                        <div className="flex items-center justify-between mt-1">
-                          <div className="flex items-center">
-                            <span className="inline-flex items-center justify-center bg-gray-100 rounded-full h-5 w-5 text-xs font-medium text-gray-700">{item.quantity}</span>
-                            <span className="mx-2 text-gray-400">×</span>
-                            <span className="text-gray-600">KSh {formatPrice(item.price)}</span>
-                          </div>
-                          <span className="font-medium text-gray-900">KSh {formatPrice(item.price * item.quantity)}</span>
-                        </div>
+                      <div>
+                        <h3 className="font-medium text-gray-900">{item.name}</h3>
+                        <p className="text-sm text-gray-500">
+                          {item.quantity} × KSh {formatPrice(item.price)}
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
+                    <p className="font-medium text-gray-900">
+                      KSh {formatPrice(item.price * item.quantity)}
+                    </p>
+                  </div>
+                ))}
               </div>
               
-              <div className="bg-gray-50 rounded-xl p-4">
-                <h3 className="font-medium text-gray-700 mb-3">Delivery Details</h3>
-                <div className="space-y-3">
+              <div className="mt-6 space-y-3 border-t border-gray-100 pt-6">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Subtotal ({cart.itemCount} items)</span>
+                  <span className="font-medium text-gray-900">KSh {formatPrice(subtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Delivery Fee</span>
+                  <span className="font-medium text-red-600">KSh {formatPrice(deliveryFee)}</span>
+                </div>
+                <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-bold text-gray-900">Total</span>
+                  <span className="text-xl font-bold text-red-600">KSh {formatPrice(total)}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="mb-6 flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
+                  <MapPin className="h-5 w-5 text-red-600" />
+                </div>
+                <h2 className="ml-3 text-xl font-semibold text-gray-900">Delivery Information</h2>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="rounded-xl bg-gray-50 p-4">
                   <div className="flex items-start">
-                    <div className="bg-red-100 rounded-full p-1.5 mt-0.5">
-                      <MapPin className="h-3.5 w-3.5 text-red-600" />
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
+                      <User className="h-3.5 w-3.5" />
                     </div>
                     <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-800">{formData.fullName}</p>
-                      <p className="text-sm text-gray-600">{formData.address}</p>
-                      <p className="text-sm text-gray-600">{selectedZone.name}</p>
+                      <p className="font-medium text-gray-900">{formData.fullName}</p>
+                      <p className="text-gray-600">{formData.phoneNumber}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-4 flex items-start">
+                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-100 text-red-600">
+                      <MapPin className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-gray-900">{formData.address}</p>
+                      <p className="text-gray-600">{selectedZone.name}</p>
                       {formData.deliveryInstructions && (
-                        <p className="text-xs text-gray-500 mt-1 italic">"{formData.deliveryInstructions}"</p>
+                        <div className="mt-2 rounded-lg bg-white p-3 text-sm text-gray-600">
+                          <p className="font-medium text-gray-700">Delivery Instructions:</p>
+                          <p>{formData.deliveryInstructions}</p>
+                        </div>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-start">
-                    <div className="bg-red-100 rounded-full p-1.5 mt-0.5">
-                      <Phone className="h-3.5 w-3.5 text-red-600" />
-                    </div>
-                    <div className="ml-3">
-                      <p className="text-sm text-gray-600">{formData.phoneNumber}</p>
-                    </div>
-                  </div>
                 </div>
               </div>
-              
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Subtotal</span>
-                    <span className="font-medium">KSh {formatPrice(subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Delivery Fee ({selectedZone.name})</span>
-                    <span className="font-medium text-red-600">KSh {formatPrice(deliveryFee)}</span>
-                  </div>
-                  <Separator className="my-2" />
-                  <div className="flex justify-between font-medium">
-                    <span>Total</span>
-                    <span className="text-lg text-red-600 font-bold">KSh {formatPrice(total)}</span>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="flex space-x-3">
-                <Button 
-                  onClick={handlePrevStep}
-                  variant="outline"
-                  className="flex-1 border-gray-200 hover:bg-gray-50 text-gray-600"
-                >
-                  Back
-                </Button>
-                <Button 
-                  onClick={handleNextStep} 
-                  className="flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-3 rounded-xl font-medium shadow-sm"
-                >
-                  Continue to Payment
-                  <ChevronRight className="ml-1 h-4 w-4" />
-                </Button>
-              </div>
+            </div>
+            
+            <div className="flex space-x-3">
+              <Button 
+                onClick={handlePrevStep}
+                variant="outline"
+                className="flex-1 border-gray-200 hover:bg-gray-50 text-gray-600"
+              >
+                Back
+              </Button>
+              <Button 
+                onClick={handleNextStep} 
+                className="flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-3 rounded-xl font-medium shadow-sm"
+              >
+                Continue to Payment
+                <ChevronRight className="ml-1 h-4 w-4" />
+              </Button>
             </div>
           </div>
         )}
         
-        {/* Step 3: Payment */}
         {step === 3 && (
-          <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-4 text-gray-800">Payment Method</h2>
-                <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="space-y-3">
-                  {paymentMethods.map((method) => (
-                    <div 
-                      key={method.id}
-                      className={`flex items-center rounded-xl border p-4 cursor-pointer transition-all ${
-                        paymentMethod === method.id 
-                          ? `${method.bgColor} ${method.borderColor} shadow-sm` 
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                    >
-                      <RadioGroupItem value={method.id} id={method.id} className="sr-only" />
-                      <Label 
-                        htmlFor={method.id}
-                        className="flex items-center flex-1 cursor-pointer"
-                      >
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${method.bgColor}`}>
-                          {method.icon}
-                        </div>
-                        <div className="ml-3">
-                          <p className="font-medium text-gray-800">{method.name}</p>
-                          <p className="text-xs text-gray-500">{method.description}</p>
-                        </div>
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="mb-6 flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
+                  <CreditCard className="h-5 w-5 text-red-600" />
+                </div>
+                <h2 className="ml-3 text-xl font-semibold text-gray-900">Payment Method</h2>
               </div>
               
-              <div className="bg-gray-50 rounded-xl p-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Subtotal</span>
-                    <span className="font-medium">KSh {formatPrice(subtotal)}</span>
+              <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="space-y-3">
+                {paymentMethods.map((method) => (
+                  <div 
+                    key={method.id}
+                    className={`flex items-center rounded-xl border p-4 cursor-pointer transition-all ${
+                      paymentMethod === method.id 
+                        ? `${method.bgColor} ${method.borderColor} shadow-sm` 
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <RadioGroupItem value={method.id} id={method.id} className="sr-only" />
+                    <Label 
+                      htmlFor={method.id}
+                      className="flex items-center flex-1 cursor-pointer"
+                    >
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${method.bgColor}`}>
+                        {method.icon}
+                      </div>
+                      <div className="ml-3">
+                        <p className="font-medium text-gray-900">{method.name}</p>
+                        <p className="text-xs text-gray-500">{method.description}</p>
+                      </div>
+                    </Label>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-600">Delivery Fee ({selectedZone.name})</span>
-                    <span className="font-medium text-red-600">KSh {formatPrice(deliveryFee)}</span>
-                  </div>
-                  <Separator className="my-2" />
-                  <div className="flex justify-between font-medium">
-                    <span>Total</span>
-                    <span className="text-lg text-red-600 font-bold">KSh {formatPrice(total)}</span>
-                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+            
+            <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <div className="mb-6 flex items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
+                  <ShoppingBag className="h-5 w-5 text-red-600" />
+                </div>
+                <h2 className="ml-3 text-xl font-semibold text-gray-900">Order Summary</h2>
+              </div>
+              
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Subtotal ({cart.itemCount} items)</span>
+                  <span className="font-medium text-gray-900">KSh {formatPrice(subtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-600">Delivery Fee</span>
+                  <span className="font-medium text-red-600">KSh {formatPrice(deliveryFee)}</span>
+                </div>
+                <div className="h-px w-full bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-bold text-gray-900">Total</span>
+                  <span className="text-xl font-bold text-red-600">KSh {formatPrice(total)}</span>
                 </div>
               </div>
-              
-              <div className="flex items-center justify-center space-x-2 text-xs text-gray-500">
-                <Lock className="h-3 w-3" />
-                <span>Secure payment processing</span>
-              </div>
-              
-              <div className="flex space-x-3">
-                <Button 
-                  onClick={handlePrevStep}
-                  variant="outline"
-                  className="flex-1 border-gray-200 hover:bg-gray-50 text-gray-600"
-                >
-                  Back
-                </Button>
-                <Button 
-                  onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className={`flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-3 rounded-xl font-medium shadow-sm ${
-                    isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
-                  }`}
-                >
-                  {isSubmitting ? (
-                    <>Processing...</>
-                  ) : (
-                    <>{selectedPaymentDetails?.buttonText}</>
-                  )}
-                </Button>
+            </div>
+            
+            <div className="flex items-center justify-center space-x-2 text-xs text-gray-500">
+              <Lock className="h-3 w-3" />
+              <span>Secure payment processing</span>
+            </div>
+            
+            <div className="flex space-x-3">
+              <Button 
+                onClick={handlePrevStep}
+                variant="outline"
+                className="flex-1 border-gray-200 hover:bg-gray-50 text-gray-600"
+              >
+                Back
+              </Button>
+              <Button 
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className={`flex-1 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-3 rounded-xl font-medium shadow-sm ${
+                  isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
+                }`}
+              >
+                {isSubmitting ? 'Processing...' : selectedPaymentDetails?.buttonText}
+              </Button>
               </div>
             </div>
           </div>

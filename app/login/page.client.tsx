@@ -62,41 +62,8 @@ export function LoginClient() {
               </div>
             )}
             
-            {/* Social Login Buttons */}
-            <div className="space-y-2 mb-5">
-              <Button 
-                variant="outline" 
-                className="w-full justify-center py-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 shadow-sm text-sm"
-                onClick={() => setIsLoading(true)}
-              >
-                <Image src="/google-logo.svg" alt="Google" width={16} height={16} className="mr-2" />
-                <span className="font-medium">Continue with Google</span>
-              </Button>
-              
-              <Button 
-                variant="outline" 
-                className="w-full justify-center py-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 shadow-sm text-sm"
-                onClick={() => setIsLoading(true)}
-              >
-                <Image src="/facebook-logo.svg" alt="Facebook" width={16} height={16} className="mr-2" />
-                <span className="font-medium">Continue with Facebook</span>
-              </Button>
-              
-              <Button 
-                variant="outline" 
-                className="w-full justify-center py-2 border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 shadow-sm text-sm"
-                onClick={() => setIsLoading(true)}
-              >
-                <Image src="/apple-logo.svg" alt="Apple" width={16} height={16} className="mr-2" />
-                <span className="font-medium">Continue with Apple</span>
-              </Button>
-            </div>
-            
-            <div className="relative my-5">
-              <Separator className="bg-gray-200" />
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 text-xs text-gray-500 font-medium">
-                or continue with email
-              </span>
+            <div className="mb-6">
+              <p className="text-gray-600 text-sm">Sign in with your email and password to access your account</p>
             </div>
             
             {/* Email Login Form */}

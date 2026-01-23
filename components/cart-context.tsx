@@ -20,6 +20,7 @@ interface CartContextType {
   addToCart: (item: Omit<CartItem, 'quantity'>) => void
   removeFromCart: (id: string) => void
   updateQuantity: (id: string, quantity: number) => void
+  getItemQuantity: (id: string) => number
   clearCart: () => void
   isOpen: boolean
   setIsOpen: (isOpen: boolean) => void
@@ -89,6 +90,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }
   
+  // Get quantity of a specific item in cart
+  const getItemQuantity = (id: string) => {
+    return items.find(item => item.id === id)?.quantity || 0
+  }
+  
   // Update item quantity
   const updateQuantity = (id: string, quantity: number) => {
     if (quantity < 1) {
@@ -118,6 +124,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     addToCart,
     removeFromCart,
     updateQuantity,
+    getItemQuantity,
     clearCart,
     isOpen,
     setIsOpen

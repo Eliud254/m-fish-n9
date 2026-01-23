@@ -1,14 +1,13 @@
 "use client"
 
-import { useState } from "react"
-import Image from "next/image"
+import { useState, useEffect } from "react"
 import Link from "next/link"
-import { ShoppingCart, Filter, Search, ChevronDown, ArrowLeft, ShoppingBag, X, ChevronUp, ChevronDown as ChevronDownIcon } from "lucide-react"
-import { useCart, CartItem } from "@/components/cart-context"
+import { ArrowLeft, ShoppingBag } from "lucide-react"
+import { useCart } from "@/components/cart-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { formatPrice } from "@/lib/utils"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ProductCard } from "@/components/product-card"
 import { useRouter } from "next/navigation"
 
 // Menu categories
@@ -116,254 +115,184 @@ const menuItems = [
 ]
 
 export function MenuClient() {
-  const { addToCart, cart, removeFromCart, updateQuantity } = useCart()
+  const { cart, addToCart } = useCart()
   const router = useRouter()
   const [activeCategory, setActiveCategory] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
-  
+  const [isMounted, setIsMounted] = useState(false)
+
+  // Set isMounted to true after component mounts
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
+
   // Filter menu items based on active category and search query
   const filteredItems = menuItems.filter(item => {
     const matchesCategory = activeCategory === "all" || item.category === activeCategory
-    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+    const matchesSearch = searchQuery === "" || 
+                         item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                          item.description.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesCategory && matchesSearch
   })
-  
-  // Handle adding item to cart
-  const handleAddToCart = (item: typeof menuItems[0]) => {
-    const cartItem: Omit<CartItem, 'quantity'> = {
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image
-    }
-    
-    // Just add to cart without opening drawer or redirecting
-    addToCart(cartItem)
+
+  // Only render on client-side to avoid hydration mismatch
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-pulse text-gray-500">Loading menu...</div>
+      </div>
+    )
   }
 
-  // Handle checkout
-  const handleCheckout = () => {
-    router.push('/checkout')
-  }
-  
   return (
-    <div className="bg-gradient-to-b from-red-50 via-white to-white min-h-screen">
-      <div className="container mx-auto px-4 py-12">
-        {/* Back button and cart summary */}
-        <div className="flex flex-col mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Link 
-              href="/" 
-              className="inline-flex items-center px-4 py-2 bg-white shadow-md rounded-full text-red-600 hover:bg-red-50 transition-colors group border border-red-100"
-            >
-              <span className="flex items-center justify-center w-7 h-7 mr-2 rounded-full bg-red-50">
-                <ArrowLeft className="h-5 w-5 text-red-600" />
-              </span>
-              <span className="font-medium">Back to Home</span>
-            </Link>
-          </div>
-          
-          {/* Cart Summary */}
-          {cart.itemCount > 0 && (
-            <div className="bg-white shadow-lg rounded-xl overflow-hidden mb-6 max-w-md border border-gray-100">
-              {/* Cart Header */}
-              <div className="px-4 py-3 flex items-center justify-between bg-gradient-to-r from-red-50 to-white">
-                <div className="flex items-center">
-                  <div className="bg-red-600 rounded-full p-2 mr-3">
-                    <ShoppingBag className="h-4 w-4 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-800">Your Cart</p>
-                    <p className="text-xs font-medium text-gray-500">{cart.itemCount} item{cart.itemCount !== 1 ? 's' : ''} · KSh {formatPrice(cart.total)}</p>
-                  </div>
-                </div>
-              </div>
+    <div className="min-h-screen bg-white">
+      <div className="bg-gradient-to-b from-red-50 to-white pb-12">
+        <div className="container mx-auto px-4 py-6">
+          {/* Back button and cart summary */}
+          <div className="container mx-auto px-4 py-6">
+            {/* Header */}
+            <div className="flex justify-between items-center mb-8">
+              <Link 
+                href="/" 
+                className="inline-flex items-center px-4 py-2 bg-white shadow-md rounded-full text-red-600 hover:bg-red-50 transition-colors group border border-red-100"
+              >
+                <ArrowLeft className="h-5 w-5 mr-2" />
+                Back to Home
+              </Link>
               
-              {/* Cart Items - Always visible */}
-              <div className="px-4 py-2 max-h-64 overflow-y-auto divide-y divide-gray-100">
-                {cart.items.map((item) => (
-                  <div key={item.id} className="flex items-center py-3 group">
-                    <div className="relative h-12 w-12 overflow-hidden rounded-lg flex-shrink-0 border border-gray-100">
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        className="object-cover"
-                        sizes="48px"
-                      />
-                    </div>
-                    <div className="ml-3 flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 truncate">{item.name}</p>
-                      <div className="flex items-center justify-between mt-1">
-                        <div className="flex items-center">
-                          <div className="flex items-center border border-gray-200 rounded-full overflow-hidden">
-                            <button 
-                              className="h-5 w-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 transition-colors"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                updateQuantity(item.id, item.quantity - 1);
-                              }}
-                              aria-label="Decrease quantity"
-                            >
-                              <span className="text-xs font-bold text-gray-600">-</span>
-                            </button>
-                            <span className="w-5 h-5 flex items-center justify-center text-xs font-medium text-gray-700">{item.quantity}</span>
-                            <button 
-                              className="h-5 w-5 flex items-center justify-center bg-gray-100 hover:bg-gray-200 transition-colors"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                updateQuantity(item.id, item.quantity + 1);
-                              }}
-                              aria-label="Increase quantity"
-                            >
-                              <span className="text-xs font-bold text-gray-600">+</span>
-                            </button>
-                          </div>
-                          <p className="text-xs text-gray-600 ml-2">× KSh {formatPrice(item.price)}</p>
-                        </div>
-                        <button 
-                          className="text-red-500 hover:text-white bg-gray-100 hover:bg-red-500 transition-all p-2 rounded-full flex items-center justify-center"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeFromCart(item.id);
-                          }}
-                          aria-label={`Remove ${item.name} from cart`}
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              
-              {/* Cart Footer - Always visible */}
-              <div className="p-4 bg-gray-50">
-                <Button 
-                  className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white py-2.5 rounded-lg font-medium shadow-sm"
-                  onClick={handleCheckout}
+              {/* Cart Button */}
+              <button 
+                onClick={() => router.push('/checkout')}
+                className="relative p-2 text-gray-700 hover:text-red-600 transition-colors"
+                aria-label="View cart"
+              >
+                <ShoppingBag className="h-6 w-6" />
+                {cart.itemCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                    {cart.itemCount}
+                  </span>
+                )}
+              </button>
+            </div>
+            
+            {/* Page Title */}
+            <div className="text-center mb-8">
+              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Our Delicious Menu</h1>
+              <p className="text-gray-600 max-w-2xl mx-auto">
+                Freshly prepared tilapia dishes made with the finest ingredients
+              </p>
+            </div>
+            
+            {/* Search */}
+            <div className="max-w-2xl mx-auto mb-8">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search menu items..."
+                  className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <svg 
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" 
+                  fill="none" 
+                  viewBox="0 0 24 24" 
+                  stroke="currentColor"
                 >
-                  Proceed to Checkout
-                </Button>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
               </div>
             </div>
-          )}
-          
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">Our Menu</h1>
-            <p className="text-gray-600 max-w-2xl">
-              Discover our delicious tilapia dishes, prepared with fresh ingredients
-              and traditional recipes for an authentic Kenyan taste experience.
-            </p>
-          </div>
-        </div>
-        
-        {/* Search and Filter */}
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input 
-              placeholder="Search menu..." 
-              className="pl-10 border-red-100 focus:border-red-300 focus:ring-red-200"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          
-          <div className="md:w-48">
-            <Button variant="outline" className="w-full justify-between border-red-100 text-gray-700 hover:bg-red-50 hover:text-red-600">
-              <div className="flex items-center">
-                <Filter className="mr-2 h-4 w-4" />
-                Filter
-              </div>
-              <ChevronDown className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-        
-        {/* Categories */}
-        <Tabs 
-          defaultValue="all" 
-          value={activeCategory} 
-          onValueChange={setActiveCategory}
-          className="mb-8"
-        >
-          <TabsList className="w-full overflow-x-auto flex-wrap justify-start bg-red-50 p-1">
-            {categories.map((category) => (
-              <TabsTrigger 
-                key={category.id} 
-                value={category.id}
-                className="px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-red-600 data-[state=active]:shadow-sm"
+            
+            {/* Category Tabs */}
+            <div className="mb-8 overflow-x-auto">
+              <Tabs 
+                defaultValue="all" 
+                value={activeCategory}
+                onValueChange={setActiveCategory}
+                className="w-full"
               >
-                {category.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          
-          <TabsContent value={activeCategory} className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredItems.map((item) => (
-                <div 
-                  key={item.id}
-                  className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow border border-gray-100 hover:border-red-100"
-                >
-                  <div className="relative h-48 w-full">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    />
-                    {item.popular && (
-                      <span className="absolute top-2 right-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">
-                        Popular
-                      </span>
-                    )}
-                  </div>
-                  
-                  <div className="p-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-bold text-lg text-gray-900">{item.name}</h3>
-                      <span className="font-bold text-red-600">
-                        KSh {formatPrice(item.price)}
-                      </span>
-                    </div>
-                    
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                      {item.description}
-                    </p>
-                    
-                    <Button 
-                      onClick={() => handleAddToCart(item)} 
-                      className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-sm"
-                      aria-label={`Add ${item.name} to cart`}
+                <TabsList className="bg-white p-1 rounded-xl border border-gray-200 shadow-sm w-full justify-start overflow-x-auto">
+                  {categories.map((category) => (
+                    <TabsTrigger 
+                      key={category.id}
+                      value={category.id}
+                      className="data-[state=active]:bg-red-600 data-[state=active]:text-white rounded-lg px-4 py-2 text-sm font-medium whitespace-nowrap"
                     >
-                      <ShoppingCart className="mr-2 h-4 w-4" /> Add to Cart
-                    </Button>
-                  </div>
-                </div>
+                      {category.name}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+            
+            {/* Menu Items */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredItems.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  id={item.id}
+                  name={item.name}
+                  description={item.description}
+                  price={item.price}
+                  image={item.image}
+                  onAddToCart={() => {
+                    const cartItem = {
+                      id: item.id,
+                      name: item.name,
+                      price: item.price,
+                      image: item.image,
+                      description: item.description
+                    }
+                    addToCart(cartItem)
+                  }}
+                />
               ))}
             </div>
             
             {filteredItems.length === 0 && (
-              <div className="text-center py-12 bg-white rounded-lg shadow-sm border border-red-100">
-                <p className="text-gray-500 mb-4">No menu items found matching your criteria.</p>
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setActiveCategory("all")
-                    setSearchQuery("")
-                  }}
-                  className="border-red-200 text-red-600 hover:bg-red-50"
-                >
-                  Clear Filters
-                </Button>
+              <div className="text-center py-16">
+                <div className="bg-gray-50 p-8 rounded-2xl inline-block">
+                  <svg 
+                    className="h-12 w-12 text-gray-400 mx-auto mb-4" 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    stroke="currentColor"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No items found</h3>
+                  <p className="text-gray-500 max-w-md mx-auto mb-4">
+                    We couldn't find any menu items matching your search. Try adjusting your filters.
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      setSearchQuery('')
+                      setActiveCategory('all')
+                    }}
+                    className="border-red-200 text-red-600 hover:bg-red-50"
+                  >
+                    Clear filters
+                  </Button>
+                </div>
               </div>
             )}
-          </TabsContent>
-        </Tabs>
+          </div>
+          
+          {/* Floating Cart Button */}
+          {cart.itemCount > 0 && (
+            <div className="fixed bottom-6 right-6 z-50">
+              <Button 
+                className="rounded-full h-14 px-6 shadow-lg flex items-center space-x-2 animate-bounce"
+                onClick={() => router.push('/checkout')}
+              >
+                <ShoppingBag className="h-5 w-5" />
+                <span>View Cart ({cart.itemCount})</span>
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
