@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { CartProvider } from "@/components/cart-context"
 import { AuthProvider } from "@/components/auth-context"
 import { Footer } from "@/components/footer"
+import { ConditionalFooter } from "@/components/conditional-footer"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -30,7 +31,7 @@ export default function RootLayout({
           <AuthProvider>
             <CartProvider>
               <main>{children}</main>
-              <Footer />
+              <ConditionalFooter />
             </CartProvider>
           </AuthProvider>
         </ThemeProvider>

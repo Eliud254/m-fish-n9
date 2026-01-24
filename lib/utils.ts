@@ -6,11 +6,11 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Format a price value from cents to a readable format
- * @param price - Price in cents (e.g., 1299 for KSh 12.99)
- * @returns Formatted price (e.g., "12.99")
+ * Format a price value to a readable format
+ * @param price - Price in whole shillings (e.g., 350 for KSh 350)
+ * @returns Formatted price (e.g., "350")
  */
 export function formatPrice(price: number): string {
-  // Convert cents to standard currency format
-  return (price / 100).toFixed(2)
+  // Format as whole number for Kenyan Shillings
+  return Math.round(price).toLocaleString('en-KE')
 }

@@ -15,18 +15,22 @@ export interface User {
 
 interface AuthContextType {
   user: User | null
+  adminUser: User | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
+  adminLogin: (email: string, password: string) => Promise<void>
   register: (userData: { name: string; email: string; phone: string; password: string }) => Promise<void>
   logout: () => void
-  isAdmin: boolean
+  adminLogout: () => void
   isAuthenticated: boolean
+  isAdmin: boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [adminUser, setAdminUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const pathname = usePathname()
@@ -35,13 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // Check for admin user first
-        const adminUser = localStorage.getItem("adminUser")
-        if (adminUser) {
-          const parsedUser = JSON.parse(adminUser)
-          setUser(parsedUser)
-          setIsLoading(false)
-          return
+        // Check for admin user
+        const admin = localStorage.getItem("adminUser")
+        if (admin) {
+          const parsedAdmin = JSON.parse(admin)
+          setAdminUser(parsedAdmin)
         }
 
         // Check for regular user
@@ -49,19 +51,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (regularUser) {
           const parsedUser = JSON.parse(regularUser)
           setUser(parsedUser)
-          setIsLoading(false)
-          return
         }
 
-        // No user found, check if we're on a protected route
-        if (pathname.startsWith("/admin")) {
-          router.push("/admin/login")
-        }
+        setIsLoading(false)
       } catch (error) {
         console.error("Authentication check error:", error)
         // Clear invalid data
-        localStorage.removeItem("adminUser")
         localStorage.removeItem("user")
+        localStorage.removeItem("adminUser")
       } finally {
         setIsLoading(false)
       }
@@ -72,27 +69,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     setIsLoading(true)
+    
     try {
-      // Check if this is an admin login
-      if (email === "admin@witztechnologies.com" && password === "admin123") {
-        const adminUser: User = {
-          id: "admin-1",
-          name: "Admin User",
-          email: "admin@witztechnologies.com",
-          role: "admin",
-        }
-        setUser(adminUser)
-        localStorage.setItem("adminUser", JSON.stringify(adminUser))
-        localStorage.removeItem("user") // Clear any regular user session
-        
-        // Set cookie for server-side protection
-        document.cookie = `adminUser=${JSON.stringify(adminUser)}; path=/; max-age=86400; secure; samesite=strict`
-        
-        router.push("/admin")
-        return
-      }
-
-      // Regular user login (mock implementation)
+      // User login (mock implementation)
       // In a real app, this would validate against your backend
       const regularUser: User = {
         id: "user-" + Date.now(),
@@ -104,15 +83,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       setUser(regularUser)
       localStorage.setItem("user", JSON.stringify(regularUser))
-      localStorage.removeItem("adminUser") // Clear any admin session
       
       // Set cookie for server-side protection
       document.cookie = `user=${JSON.stringify(regularUser)}; path=/; max-age=86400; secure; samesite=strict`
       
       router.push("/menu")
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login error:", error)
-      throw error
+      throw new Error(error.message || "Login failed. Please try again.")
     } finally {
       setIsLoading(false)
     }
@@ -132,7 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       setUser(newUser)
       localStorage.setItem("user", JSON.stringify(newUser))
-      localStorage.removeItem("adminUser") // Clear any admin session
       router.push("/menu")
     } catch (error) {
       console.error("Registration error:", error)
@@ -142,36 +119,74 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const logout = () => {
-    setUser(null)
-    localStorage.removeItem("adminUser")
-    localStorage.removeItem("user")
+  const adminLogin = async (email: string, password: string) => {
+    setIsLoading(true)
     
-    // Clear cookies
-    document.cookie = "adminUser=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-    document.cookie = "user=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-    
-    // Redirect based on current location
-    if (pathname.startsWith("/admin")) {
-      router.push("/admin/login")
-    } else {
-      router.push("/")
+    try {
+      // Admin login credentials (in production, this would validate against your backend)
+      if (email === "admin@mfish.com" && password === "admin123") {
+        const admin: User = {
+          id: "admin-1",
+          name: "Admin User",
+          email: email,
+          role: "admin",
+        }
+        
+        setAdminUser(admin)
+        localStorage.setItem("adminUser", JSON.stringify(admin))
+        
+        // Set cookie for server-side protection
+        document.cookie = `adminUser=${JSON.stringify(admin)}; path=/; max-age=86400; secure; samesite=strict`
+        
+        router.push("/admin")
+        return
+      }
+      
+      throw new Error("Invalid admin credentials")
+    } catch (error: any) {
+      console.error("Admin login error:", error)
+      throw new Error(error.message || "Invalid admin credentials")
+    } finally {
+      setIsLoading(false)
     }
   }
 
-  const isAdmin = user?.role === "admin"
+  const logout = () => {
+    setUser(null)
+    localStorage.removeItem("user")
+    
+    // Clear cookies
+    document.cookie = "user=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    
+    router.push("/")
+  }
+
+  const adminLogout = () => {
+    setAdminUser(null)
+    localStorage.removeItem("adminUser")
+    
+    // Clear cookies
+    document.cookie = "adminUser=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    
+    router.push("/admin/login")
+  }
+
   const isAuthenticated = !!user
+  const isAdmin = !!adminUser
 
   return (
     <AuthContext.Provider 
       value={{ 
-        user, 
+        user,
+        adminUser,
         isLoading, 
         login, 
+        adminLogin,
         register, 
-        logout, 
-        isAdmin, 
-        isAuthenticated 
+        logout,
+        adminLogout,
+        isAuthenticated,
+        isAdmin
       }}
     >
       {children}

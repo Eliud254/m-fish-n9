@@ -9,109 +9,15 @@ import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ProductCard } from "@/components/product-card"
 import { useRouter } from "next/navigation"
+import { productsApi } from "@/lib/api"
 
 // Menu categories
 const categories = [
   { id: "all", name: "All Items" },
-  { id: "fried", name: "Fried Tilapia" },
-  { id: "grilled", name: "Grilled Tilapia" },
-  { id: "fillets", name: "Tilapia Fillets" },
-  { id: "specials", name: "Chef's Specials" },
-  { id: "combos", name: "Combo Meals" },
-]
-
-// Menu items
-const menuItems = [
-  {
-    id: "fried-tilapia-1",
-    name: "Classic Fried Tilapia",
-    description: "Whole tilapia fried to perfection with our signature spice blend",
-    price: 850,
-    image: "/fried-tilapia.jpg",
-    category: "fried",
-    popular: true,
-  },
-  {
-    id: "fried-tilapia-2",
-    name: "Spicy Fried Tilapia",
-    description: "Whole tilapia with extra hot spices for those who love heat",
-    price: 900,
-    image: "/fried-tilapia.jpg",
-    category: "fried",
-    popular: false,
-  },
-  {
-    id: "grilled-tilapia-1",
-    name: "Lemon Herb Grilled Tilapia",
-    description: "Whole tilapia marinated with lemon and herbs, then perfectly grilled",
-    price: 950,
-    image: "/mfish-box-1.jpg",
-    category: "grilled",
-    popular: true,
-  },
-  {
-    id: "grilled-tilapia-2",
-    name: "Masala Grilled Tilapia",
-    description: "Whole tilapia marinated with our special masala blend and grilled",
-    price: 1000,
-    image: "/mfish-box-2.jpg",
-    category: "grilled",
-    popular: false,
-  },
-  {
-    id: "fillet-1",
-    name: "Tilapia Fillet Strips",
-    description: "Tender tilapia fillets cut into strips and lightly seasoned",
-    price: 750,
-    image: "/mfish-box-3.jpg",
-    category: "fillets",
-    popular: false,
-  },
-  {
-    id: "fillet-2",
-    name: "Garlic Butter Fillets",
-    description: "Tilapia fillets pan-seared in rich garlic butter sauce",
-    price: 800,
-    image: "/mfish-box-4.jpg",
-    category: "fillets",
-    popular: true,
-  },
-  {
-    id: "special-1",
-    name: "M-Fish Supreme",
-    description: "Our chef's special creation with whole tilapia and secret sauce",
-    price: 1200,
-    image: "/fried-tilapia.jpg",
-    category: "specials",
-    popular: true,
-  },
-  {
-    id: "special-2",
-    name: "Coconut Curry Tilapia",
-    description: "Tilapia simmered in a rich coconut curry sauce with coastal spices",
-    price: 1100,
-    image: "/mfish-box-1.jpg",
-    category: "specials",
-    popular: false,
-  },
-  {
-    id: "combo-1",
-    name: "Family Feast",
-    description: "2 whole tilapia, large ugali, and kachumbari - perfect for sharing",
-    price: 2500,
-    image: "/mfish-box-2.jpg",
-    category: "combos",
-    popular: true,
-  },
-  {
-    id: "combo-2",
-    name: "Date Night Special",
-    description: "1 whole tilapia, 2 tilapia fillets, 2 sides, and 2 drinks",
-    price: 1800,
-    image: "/mfish-box-3.jpg",
-    category: "combos",
-    popular: false,
-  },
+  { id: "fried-fish", name: "Fried Fish" },
+  { id: "fried-omena", name: "Fried Omena" },
+  { id: "fresh-omena", name: "Fresh Omena" },
+  { id: "fried-fillet", name: "Fried Fillet" },
 ]
 
 export function MenuClient() {
@@ -120,26 +26,59 @@ export function MenuClient() {
   const [activeCategory, setActiveCategory] = useState("all")
   const [searchQuery, setSearchQuery] = useState("")
   const [isMounted, setIsMounted] = useState(false)
+  const [menuItems, setMenuItems] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  // Set isMounted to true after component mounts
+  // Fetch products from API
   useEffect(() => {
-    setIsMounted(true)
-  }, [])
+    const fetchProducts = async () => {
+      try {
+        setLoading(true)
+        const products = await productsApi.getAll({
+          category: activeCategory === "all" ? undefined : activeCategory,
+          search: searchQuery || undefined,
+        })
+        setMenuItems(products)
+        setError(null)
+      } catch (err) {
+        console.error('Error fetching products:', err)
+        setError('Failed to load products. Please try again later.')
+        // Fallback to empty array
+        setMenuItems([])
+      } finally {
+        setLoading(false)
+        setIsMounted(true)
+      }
+    }
 
-  // Filter menu items based on active category and search query
+    fetchProducts()
+  }, [activeCategory, searchQuery])
+
+  // Filter menu items based on search query (client-side filtering as backup)
   const filteredItems = menuItems.filter(item => {
-    const matchesCategory = activeCategory === "all" || item.category === activeCategory
-    const matchesSearch = searchQuery === "" || 
-                         item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         item.description.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchesCategory && matchesSearch
+    if (searchQuery === "") return true
+    return item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+           item.description.toLowerCase().includes(searchQuery.toLowerCase())
   })
 
-  // Only render on client-side to avoid hydration mismatch
-  if (!isMounted) {
+  // Show loading state
+  if (!isMounted || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-pulse text-gray-500">Loading menu...</div>
+      </div>
+    )
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">{error}</p>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
+        </div>
       </div>
     )
   }

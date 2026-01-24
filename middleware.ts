@@ -2,20 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl
-
-  // Check if the route is an admin route (excluding admin login)
-  if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
-    // Check for admin authentication in cookies or headers
-    const adminUser = request.cookies.get('adminUser') || 
-                     request.headers.get('x-admin-user')
-    
-    if (!adminUser) {
-      // Redirect to admin login if not authenticated
-      return NextResponse.redirect(new URL('/admin/login', request.url))
-    }
-  }
-
+  // Middleware is now simplified - no admin route protection
   return NextResponse.next()
 }
 

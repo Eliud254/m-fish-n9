@@ -1,36 +1,56 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect } from "react"
+import { useRouter, usePathname } from "next/navigation"
 import { AdminSidebar } from "@/components/admin/sidebar"
-import { AdminHeader } from "@/components/admin/header"
-import { AdminRouteGuard } from "@/components/admin-route-guard"
+import { useAuth } from "@/components/auth-context"
+import { Loader2 } from "lucide-react"
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  
-  return (
-    <AdminRouteGuard>
-      <div className="flex h-screen bg-gray-50">
-        {/* Sidebar */}
-        <AdminSidebar isOpen={sidebarOpen} setIsOpen={setSidebarOpen} />
-        
-        {/* Main Content */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Header */}
-          <AdminHeader onMenuButtonClick={() => setSidebarOpen(true)} />
-          
-          {/* Main Content Area */}
-          <main className="flex-1 overflow-y-auto bg-gray-50 p-4 md:p-6">
-            <div className="max-w-7xl mx-auto">
-              {children}
-            </div>
-          </main>
+  const { isAdmin, isLoading } = useAuth()
+  const router = useRouter()
+  const pathname = usePathname()
+
+  useEffect(() => {
+    if (!isLoading && !isAdmin && pathname !== "/admin/login") {
+      router.push("/admin/login")
+    }
+  }, [isAdmin, isLoading, pathname, router])
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-red-600 mx-auto mb-4" />
+          <p className="text-gray-600">Loading...</p>
         </div>
       </div>
-    </AdminRouteGuard>
+    )
+  }
+
+  // Don't show sidebar on login page
+  if (pathname === "/admin/login") {
+    return <>{children}</>
+  }
+
+  // Protect admin routes
+  if (!isAdmin) {
+    return null
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex">
+      <AdminSidebar />
+      <main className="flex-1 lg:ml-0 overflow-x-hidden">
+        <div className="p-4 lg:p-6">
+          {children}
+        </div>
+      </main>
+    </div>
   )
-} 
+}

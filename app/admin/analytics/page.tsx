@@ -1,315 +1,245 @@
 "use client"
 
-import { useState } from "react"
-import { 
-  BarChart3, 
-  LineChart, 
-  PieChart, 
-  Download, 
-  Calendar, 
-  ArrowUpRight, 
-  ArrowDownRight, 
-  TrendingUp, 
-  DollarSign, 
-  Users, 
-  ShoppingBag, 
-  RefreshCw
-} from "lucide-react"
-import Image from "next/image"
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { TrendingUp, TrendingDown, DollarSign, ShoppingBag, Users, Package } from "lucide-react"
+import { analyticsApi } from "@/lib/api"
 
 export default function AnalyticsPage() {
-  const [dateRange, setDateRange] = useState("This Month")
-  
-  // Analytics stats
-  const stats = [
-    {
-      title: "Total Revenue",
-      value: "KSh 124,563.00",
-      change: "+12.5%",
-      isPositive: true,
-      icon: <DollarSign className="h-5 w-5 text-white" />,
-      iconBg: "bg-green-500",
-    },
-    {
-      title: "Total Orders",
-      value: "1,245",
-      change: "+8.2%",
-      isPositive: true,
-      icon: <ShoppingBag className="h-5 w-5 text-white" />,
-      iconBg: "bg-blue-500",
-    },
-    {
-      title: "New Customers",
-      value: "356",
-      change: "+4.3%",
-      isPositive: true,
-      icon: <Users className="h-5 w-5 text-white" />,
-      iconBg: "bg-purple-500",
-    },
-    {
-      title: "Conversion Rate",
-      value: "3.6%",
-      change: "-0.8%",
-      isPositive: false,
-      icon: <TrendingUp className="h-5 w-5 text-white" />,
-      iconBg: "bg-red-500",
-    },
-  ]
-  
-  // Top products data
-  const topProducts = [
-    {
-      id: 1,
-      name: "Classic Fried Tilapia",
-      image: "/fried-tilapia.jpg",
-      sold: 256,
-      revenue: "KSh 217,600.00",
-      percentage: 32,
-    },
-    {
-      id: 2,
-      name: "Tilapia Fillet Strips",
-      image: "/mfish-box-3.jpg",
-      sold: 187,
-      revenue: "KSh 140,250.00",
-      percentage: 24,
-    },
-    {
-      id: 3,
-      name: "Family Feast",
-      image: "/mfish-box-2.jpg",
-      sold: 143,
-      revenue: "KSh 357,500.00",
-      percentage: 18,
-    },
-    {
-      id: 4,
-      name: "Fish Burger",
-      image: "/mfish-box-1.jpg",
-      sold: 112,
-      revenue: "KSh 50,400.00",
-      percentage: 14,
-    },
-    {
-      id: 5,
-      name: "Fish & Chips",
-      image: "/mfish-box-4.jpg",
-      sold: 95,
-      revenue: "KSh 52,250.00",
-      percentage: 12,
-    },
-  ]
-  
-  // Customer demographics data
-  const customerDemographics = [
-    { name: "18-24", value: 15 },
-    { name: "25-34", value: 32 },
-    { name: "35-44", value: 28 },
-    { name: "45-54", value: 18 },
-    { name: "55+", value: 7 },
-  ]
-  
-  // Order status data
-  const orderStatus = [
-    { name: "Completed", value: 68, color: "bg-green-500" },
-    { name: "Processing", value: 17, color: "bg-yellow-500" },
-    { name: "Pending", value: 10, color: "bg-blue-500" },
-    { name: "Cancelled", value: 5, color: "bg-red-500" },
-  ]
-  
+  const [analytics, setAnalytics] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  // Fetch analytics from API
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setLoading(true)
+        const data = await analyticsApi.getStats()
+        setAnalytics(data)
+      } catch (error) {
+        console.error('Error fetching analytics:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAnalytics()
+    // Refresh analytics every 30 seconds
+    const interval = setInterval(fetchAnalytics, 30000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency: "KES",
+      minimumFractionDigits: 0,
+    }).format(amount)
+  }
+
+  const calculateChange = (current: number, previous: number) => {
+    if (previous === 0) return { value: "0", isPositive: true }
+    const change = ((current - previous) / previous) * 100
+    return {
+      value: Math.abs(change).toFixed(1),
+      isPositive: change >= 0,
+    }
+  }
+
+  if (loading || !analytics) {
+    return (
+      <div className="text-center py-12">
+        <div className="animate-pulse text-gray-500">Loading analytics...</div>
+      </div>
+    )
+  }
+
+  const revenueChange = calculateChange(analytics.revenue.thisMonth, analytics.revenue.lastMonth)
+  const ordersChange = calculateChange(analytics.orders.thisMonth, analytics.orders.lastMonth)
+
   return (
-    <div className="space-y-6">
-      {/* Page header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Analytics</h1>
-          <p className="mt-1 text-sm text-gray-500">Track your business performance and customer insights.</p>
-        </div>
-        <div className="mt-4 md:mt-0 flex items-center space-x-3">
-          <div className="relative">
-            <select 
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 appearance-none pr-8"
-            >
-              <option>Today</option>
-              <option>Yesterday</option>
-              <option>Last 7 Days</option>
-              <option>This Month</option>
-              <option>Last Month</option>
-              <option>Last 3 Months</option>
-              <option>This Year</option>
-            </select>
-            <Calendar className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
-          </div>
-          <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 flex items-center">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </button>
-          <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 flex items-center">
-            <Download className="h-4 w-4 mr-2" />
-            Export
-          </button>
-        </div>
+    <div className="space-y-4">
+      {/* Page Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Analytics</h1>
+        <p className="text-sm text-gray-600 mt-0.5">Track your business performance and insights</p>
       </div>
-      
-      {/* Stats cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className={`${stat.iconBg} p-3 rounded-lg`}>
-                  {stat.icon}
-                </div>
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-500">{stat.title}</p>
-                  <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
-                </div>
-              </div>
-              <div className={`flex items-center ${stat.isPositive ? 'text-green-600' : 'text-red-600'}`}>
-                {stat.isPositive ? <ArrowUpRight className="h-4 w-4 mr-1" /> : <ArrowDownRight className="h-4 w-4 mr-1" />}
-                <span className="text-sm font-medium">{stat.change}</span>
-              </div>
+
+      {/* Key Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-gray-600">Monthly Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xl font-bold text-gray-900">
+              {formatCurrency(analytics.revenue.thisMonth)}
             </div>
-          </div>
-        ))}
-      </div>
-      
-      {/* Revenue chart */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Revenue Overview</h2>
-            <p className="text-sm text-gray-500 mt-1">Monthly revenue performance</p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <button className="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">
-              Weekly
-            </button>
-            <button className="px-3 py-1 text-xs font-medium text-white bg-red-600 rounded-md hover:bg-red-700">
-              Monthly
-            </button>
-            <button className="px-3 py-1 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200">
-              Yearly
-            </button>
-          </div>
-        </div>
-        <div className="h-80 flex items-center justify-center bg-gray-50 rounded-lg">
-          <div className="flex flex-col items-center">
-            <LineChart className="h-12 w-12 text-gray-400" />
-            <p className="text-gray-500 text-sm mt-2">Revenue chart would be displayed here</p>
-            <p className="text-xs text-gray-400 mt-1">Using a chart library like Chart.js or Recharts</p>
-          </div>
-        </div>
-      </div>
-      
-      {/* Top products and order status */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Top products */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">Top Selling Products</h2>
-              <p className="text-sm text-gray-500 mt-1">Products with highest sales volume</p>
+            <div className="flex items-center gap-1 text-xs mt-0.5">
+              {revenueChange.isPositive ? (
+                <TrendingUp className="h-3 w-3 text-green-600" />
+              ) : (
+                <TrendingDown className="h-3 w-3 text-red-600" />
+              )}
+              <span className={revenueChange.isPositive ? "text-green-600" : "text-red-600"}>
+                {revenueChange.value}% from last month
+              </span>
             </div>
-            <BarChart3 className="h-5 w-5 text-gray-400" />
-          </div>
-          <div className="space-y-4">
-            {topProducts.map((product) => (
-              <div key={product.id} className="flex items-center">
-                <div className="relative h-10 w-10 rounded-lg overflow-hidden flex-shrink-0">
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    fill
-                    className="object-cover"
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-gray-600">Monthly Orders</CardTitle>
+            <ShoppingBag className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xl font-bold text-gray-900">{analytics.orders.thisMonth}</div>
+            <div className="flex items-center gap-1 text-xs mt-0.5">
+              {ordersChange.isPositive ? (
+                <TrendingUp className="h-3 w-3 text-green-600" />
+              ) : (
+                <TrendingDown className="h-3 w-3 text-red-600" />
+              )}
+              <span className={ordersChange.isPositive ? "text-green-600" : "text-red-600"}>
+                {ordersChange.value}% from last month
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-gray-600">Total Customers</CardTitle>
+            <Users className="h-4 w-4 text-purple-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xl font-bold text-gray-900">{analytics.customers.total}</div>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {analytics.customers.newThisMonth} new this month
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-gray-600">Today's Revenue</CardTitle>
+            <TrendingUp className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-xl font-bold text-gray-900">
+              {formatCurrency(analytics.revenue.today)}
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {analytics.orders.today} orders today
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Revenue Comparison */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Revenue Comparison</CardTitle>
+            <CardDescription className="text-xs">This month vs last month</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="text-xs text-gray-600">This Month</span>
+                  <span className="font-bold text-sm">{formatCurrency(analytics.revenue.thisMonth)}</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-green-600 h-2 rounded-full" 
+                    style={{ width: "100%" }}
                   />
                 </div>
-                <div className="ml-3 flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-gray-900">{product.name}</p>
-                    <p className="text-sm font-semibold text-gray-900">{product.revenue}</p>
-                  </div>
-                  <div className="mt-2">
-                    <div className="bg-gray-200 h-1.5 rounded-full w-full">
-                      <div 
-                        className="bg-red-500 h-1.5 rounded-full" 
-                        style={{ width: `${product.percentage}%` }}
-                      ></div>
-                    </div>
-                    <div className="flex items-center justify-between mt-1">
-                      <p className="text-xs text-gray-500">{product.sold} sold</p>
-                      <p className="text-xs font-medium text-gray-700">{product.percentage}%</p>
-                    </div>
-                  </div>
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="text-xs text-gray-600">Last Month</span>
+                  <span className="font-bold text-sm">{formatCurrency(analytics.revenue.lastMonth)}</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-gray-400 h-2 rounded-full" 
+                    style={{ width: "89.6%" }}
+                  />
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-        
-        {/* Order status */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">Order Status</h2>
-              <p className="text-sm text-gray-500 mt-1">Distribution of orders by status</p>
             </div>
-            <PieChart className="h-5 w-5 text-gray-400" />
-          </div>
-          <div className="flex items-center justify-center mb-6">
-            <div className="h-48 w-48 relative">
-              <div className="h-48 w-48 rounded-full border-8 border-gray-100 flex items-center justify-center">
-                <div className="text-center">
-                  <p className="text-3xl font-bold text-gray-900">1,245</p>
-                  <p className="text-sm text-gray-500">Total Orders</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Orders Comparison</CardTitle>
+            <CardDescription className="text-xs">This month vs last month</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="text-xs text-gray-600">This Month</span>
+                  <span className="font-bold text-sm">{mockAnalytics.orders.thisMonth} orders</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-blue-600 h-2 rounded-full" 
+                    style={{ width: "100%" }}
+                  />
                 </div>
               </div>
-              {/* This would be a real chart in production */}
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="text-xs text-gray-600">Last Month</span>
+                  <span className="font-bold text-sm">{analytics.orders.lastMonth} orders</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-gray-400 h-2 rounded-full" 
+                    style={{ width: "91%" }}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="space-y-3">
-            {orderStatus.map((status, index) => (
-              <div key={index} className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className={`h-3 w-3 rounded-full ${status.color}`}></div>
-                  <span className="ml-2 text-sm text-gray-700">{status.name}</span>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Top Products */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Top Selling Products</CardTitle>
+          <CardDescription className="text-xs">Best performing products this month</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {analytics.topProducts.map((product, index) => (
+              <div key={index} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-red-100 text-red-600 font-bold text-xs">
+                      {index + 1}
+                    </span>
+                    <h3 className="font-semibold text-sm text-gray-900">{product.name}</h3>
+                  </div>
+                  <div className="ml-8 text-xs text-gray-600">
+                    {product.sales} sales • {formatCurrency(product.revenue)} revenue
+                  </div>
                 </div>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm font-medium text-gray-900">{status.value}%</span>
-                  <span className="text-sm text-gray-500">{Math.round(1245 * status.value / 100)} orders</span>
+                <div className="text-right">
+                  <p className="font-bold text-sm text-gray-900">{formatCurrency(product.revenue)}</p>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      </div>
-      
-      {/* Customer demographics */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Customer Demographics</h2>
-            <p className="text-sm text-gray-500 mt-1">Age distribution of customers</p>
-          </div>
-          <BarChart3 className="h-5 w-5 text-gray-400" />
-        </div>
-        <div className="h-64 flex items-center justify-center">
-          <div className="w-full flex items-end justify-around h-48 px-4">
-            {customerDemographics.map((item, index) => (
-              <div key={index} className="flex flex-col items-center">
-                <div 
-                  className="bg-gradient-to-t from-red-500 to-red-400 rounded-t-md w-12"
-                  style={{ height: `${item.value * 2}px` }}
-                ></div>
-                <p className="mt-2 text-xs font-medium text-gray-700">{item.name}</p>
-                <p className="text-xs text-gray-500">{item.value}%</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   )
-} 
+}

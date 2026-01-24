@@ -11,9 +11,10 @@ type ProductCardProps = {
   price: number
   image: string
   onAddToCart: () => void
+  priceRange?: { min: number; max: number }
 }
 
-export function ProductCard({ id, name, description, price, image, onAddToCart }: ProductCardProps) {
+export function ProductCard({ id, name, description, price, image, onAddToCart, priceRange }: ProductCardProps) {
   const { getItemQuantity } = useCart()
   const quantity = getItemQuantity(id)
 
@@ -32,7 +33,16 @@ export function ProductCard({ id, name, description, price, image, onAddToCart }
         <h3 className="font-semibold text-lg text-gray-900 mb-1">{name}</h3>
         <p className="text-sm text-gray-600 mb-3 line-clamp-2">{description}</p>
         <div className="flex items-center justify-between">
-          <span className="text-lg font-bold text-red-600">KSh {formatPrice(price)}</span>
+          {priceRange ? (
+            <div className="flex flex-col">
+              <span className="text-lg font-bold text-red-600">
+                KSh {formatPrice(priceRange.min)} - {formatPrice(priceRange.max)}
+              </span>
+              <span className="text-xs text-gray-500">Price varies by size</span>
+            </div>
+          ) : (
+            <span className="text-lg font-bold text-red-600">KSh {formatPrice(price)}</span>
+          )}
           
           {quantity > 0 ? (
             <div className="flex items-center space-x-2">
