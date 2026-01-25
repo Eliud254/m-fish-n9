@@ -5,6 +5,8 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q, Sum, Count
 from django.utils import timezone
 from datetime import datetime, timedelta
+import os
+import uuid
 from .models import Product, Order, Customer
 from .serializers import ProductSerializer, OrderSerializer, CustomerSerializer
 
@@ -28,6 +30,115 @@ class ProductViewSet(viewsets.ModelViewSet):
             )
 
         return queryset
+
+    def create(self, request, *args, **kwargs):
+        """Handle product creation with optional image file upload"""
+        try:
+            # Handle FormData (file upload) or JSON
+            if request.FILES:
+                data = {}
+                # Extract form fields from request.POST (FormData)
+                data['name'] = request.POST.get('name', '')
+                data['description'] = request.POST.get('description', '')
+                data['price'] = request.POST.get('price', '0')
+                data['category'] = request.POST.get('category', '')
+                data['stock'] = request.POST.get('stock', '0')
+                data['popular'] = request.POST.get('popular', 'false').lower() == 'true'
+                
+                # Handle image file upload
+                if 'image_file' in request.FILES:
+                    image_file = request.FILES['image_file']
+                    # Generate unique filename
+                    file_ext = os.path.splitext(image_file.name)[1]
+                    filename = f"products/{uuid.uuid4()}{file_ext}"
+                    
+                    # Save file to media directory
+                    from django.conf import settings
+                    media_path = os.path.join(settings.MEDIA_ROOT, filename)
+                    os.makedirs(os.path.dirname(media_path), exist_ok=True)
+                    
+                    with open(media_path, 'wb+') as destination:
+                        for chunk in image_file.chunks():
+                            destination.write(chunk)
+                    
+                    # Set image URL to the uploaded file path
+                    data['image'] = f"/media/{filename}"
+                else:
+                    data['image'] = ''
+            else:
+                # Handle JSON data
+                data = request.data.copy()
+            
+            # Generate product ID if not provided
+            if 'id' not in data or not data.get('id'):
+                data['id'] = f"{data.get('category', 'product')}-{int(timezone.now().timestamp() * 1000)}"
+            
+            serializer = self.get_serializer(data=data)
+            serializer.is_valid(raise_exception=True)
+            self.perform_create(serializer)
+            headers = self.get_success_headers(serializer.data)
+            return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return Response(
+                {'error': str(e), 'detail': 'Failed to create product'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+    def update(self, request, *args, **kwargs):
+        """Handle product update with optional image file upload"""
+        try:
+            partial = kwargs.pop('partial', False)
+            instance = self.get_object()
+            
+            # Handle FormData (file upload) or JSON
+            if request.FILES:
+                data = {}
+                # Extract form fields from request.POST (FormData)
+                data['name'] = request.POST.get('name', instance.name)
+                data['description'] = request.POST.get('description', instance.description)
+                data['price'] = request.POST.get('price', str(instance.price))
+                data['category'] = request.POST.get('category', instance.category)
+                data['stock'] = request.POST.get('stock', str(instance.stock))
+                data['popular'] = request.POST.get('popular', str(instance.popular)).lower() == 'true'
+                
+                # Handle image file upload
+                if 'image_file' in request.FILES:
+                    image_file = request.FILES['image_file']
+                    # Generate unique filename
+                    file_ext = os.path.splitext(image_file.name)[1]
+                    filename = f"products/{uuid.uuid4()}{file_ext}"
+                    
+                    # Save file to media directory
+                    from django.conf import settings
+                    media_path = os.path.join(settings.MEDIA_ROOT, filename)
+                    os.makedirs(os.path.dirname(media_path), exist_ok=True)
+                    
+                    with open(media_path, 'wb+') as destination:
+                        for chunk in image_file.chunks():
+                            destination.write(chunk)
+                    
+                    # Set image URL to the uploaded file path
+                    data['image'] = f"/media/{filename}"
+                else:
+                    # Keep existing image if no new file uploaded
+                    data['image'] = instance.image
+            else:
+                # Handle JSON data
+                data = request.data.copy()
+            
+            serializer = self.get_serializer(instance, data=data, partial=partial)
+            serializer.is_valid(raise_exception=True)
+            self.perform_update(serializer)
+            return Response(serializer.data)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return Response(
+                {'error': str(e), 'detail': 'Failed to update product'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class OrderViewSet(viewsets.ModelViewSet):

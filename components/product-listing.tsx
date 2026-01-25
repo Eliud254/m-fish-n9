@@ -5,56 +5,9 @@ import { Button } from "@/components/ui/button"
 import { ArrowRight, Menu } from "lucide-react"
 import Link from "next/link"
 
-const products = [
-  {
-    id: 1,
-    name: "Tilapia Poke Bowl",
-    image: "/mfish-box-1.jpg",
-    tag: "Bestseller"
-  },
-  {
-    id: 2,
-    name: "Crispy Tilapia",
-    image: "/fried-tilapia.jpg",
-    tag: "Popular"
-  },
-  {
-    id: 3,
-    name: "Tilapia Family Pack",
-    image: "/mfish-box-2.jpg",
-    tag: "Family"
-  },
-  {
-    id: 4,
-    name: "Grilled Tilapia",
-    image: "/mfish-box-3.jpg",
-    tag: "Healthy"
-  },
-  {
-    id: 5,
-    name: "Tilapia Wrap",
-    image: "/mfish-delivery-bag.jpg",
-    tag: "Quick"
-  },
-  {
-    id: 6,
-    name: "Tilapia Platter",
-    image: "/mfish-box-4.jpg",
-    tag: "Party"
-  },
-  {
-    id: 7,
-    name: "Tilapia Salad",
-    image: "/mfish-friends-picnic.jpg",
-    tag: "Light"
-  },
-  {
-    id: 8,
-    name: "Tilapia Special",
-    image: "/mfish-friends-indoor.jpg",
-    tag: "Premium"
-  }
-]
+// Products will be fetched from API or passed as props
+// Empty array for now - will be populated dynamically
+const products: Array<{ id: number; name: string; image: string; tag: string }> = []
 
 const categories = [
   { name: "Bestsellers", colorClass: "text-red-600" },

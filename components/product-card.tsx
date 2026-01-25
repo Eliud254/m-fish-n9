@@ -2,7 +2,7 @@ import { Button } from "./ui/button"
 import Image from "next/image"
 import { Plus, Minus } from "lucide-react"
 import { useCart } from "./cart-context"
-import { formatPrice } from "@/lib/utils"
+import { formatPrice, getImageUrl } from "@/lib/utils"
 
 type ProductCardProps = {
   id: string
@@ -15,18 +15,35 @@ type ProductCardProps = {
 }
 
 export function ProductCard({ id, name, description, price, image, onAddToCart, priceRange }: ProductCardProps) {
-  const { getItemQuantity } = useCart()
+  const { getItemQuantity, updateQuantity } = useCart()
   const quantity = getItemQuantity(id)
+
+  const handleDecrease = () => {
+    if (quantity > 1) {
+      updateQuantity(id, quantity - 1)
+    } else {
+      updateQuantity(id, 0) // This will remove the item
+    }
+  }
+
+  const handleIncrease = () => {
+    onAddToCart()
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-gray-100">
       <div className="relative h-48 w-full">
         <Image
-          src={image}
+          src={getImageUrl(image)}
           alt={name}
           fill
           className="object-cover"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          onError={(e) => {
+            // Hide image if it fails to load
+            const target = e.target as HTMLImageElement
+            target.style.display = 'none'
+          }}
         />
       </div>
       <div className="p-4">
@@ -50,7 +67,7 @@ export function ProductCard({ id, name, description, price, image, onAddToCart, 
                 variant="outline" 
                 size="sm" 
                 className="h-8 w-8 p-0 rounded-full"
-                onClick={() => onAddToCart()}
+                onClick={handleDecrease}
               >
                 <Minus className="h-4 w-4" />
               </Button>
@@ -59,7 +76,7 @@ export function ProductCard({ id, name, description, price, image, onAddToCart, 
                 variant="outline" 
                 size="sm" 
                 className="h-8 w-8 p-0 rounded-full"
-                onClick={() => onAddToCart()}
+                onClick={handleIncrease}
               >
                 <Plus className="h-4 w-4" />
               </Button>

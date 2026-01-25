@@ -8,21 +8,45 @@ async function apiRequest<T>(
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`
   
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    })
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Network error' }))
-    throw new Error(error.error || `HTTP error! status: ${response.status}`)
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ 
+        error: `Server error (${response.status})`,
+        detail: 'The Django backend may not be running or there was a server error'
+      }))
+      throw new Error(error.detail || error.error || `HTTP error! status: ${response.status}`)
+    }
+
+    const data = await response.json()
+    // Handle Django REST Framework paginated responses
+    if (data.results !== undefined) {
+      return data.results
+    }
+    // Handle nested data property
+    if (data.data !== undefined) {
+      return data.data
+    }
+    // Return data as-is (should be an array)
+    return Array.isArray(data) ? data : []
+  } catch (error: any) {
+    // Handle network errors (backend not running, CORS, etc.)
+    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+      throw new Error(
+        `Cannot connect to backend API at ${API_BASE_URL}. ` +
+        `Please make sure the Django server is running on port 8000. ` +
+        `Run: cd backend && python manage.py runserver`
+      )
+    }
+    throw error
   }
-
-  const data = await response.json()
-  return data.data || data
 }
 
 // Products API
@@ -40,18 +64,81 @@ export const productsApi = {
     return apiRequest<any>(`/products/${id}/`)
   },
 
-  create: async (product: any) => {
-    return apiRequest<any>('/products/', {
-      method: 'POST',
-      body: JSON.stringify(product),
-    })
+  create: async (product: any, imageFile?: File) => {
+    if (imageFile) {
+      // Use FormData for file upload
+      const formData = new FormData()
+      formData.append('image_file', imageFile)
+      formData.append('name', product.name)
+      formData.append('description', product.description)
+      formData.append('price', product.price.toString())
+      formData.append('category', product.category)
+      formData.append('stock', product.stock.toString())
+      formData.append('popular', product.popular ? 'true' : 'false')
+      if (product.id) formData.append('id', product.id)
+      
+      const url = `${API_BASE_URL}/products/`
+      const response = await fetch(url, {
+        method: 'POST',
+        body: formData,
+      })
+      
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ error: 'Network error' }))
+        throw new Error(error.error || `HTTP error! status: ${response.status}`)
+      }
+      
+      const data = await response.json()
+      return data.data || data
+    } else {
+      // Use JSON for regular data
+      return apiRequest<any>('/products/', {
+        method: 'POST',
+        body: JSON.stringify(product),
+      })
+    }
   },
 
-  update: async (id: string, product: any) => {
-    return apiRequest<any>(`/products/${id}/`, {
-      method: 'PUT',
-      body: JSON.stringify(product),
-    })
+  update: async (id: string, product: any, imageFile?: File) => {
+    if (imageFile) {
+      // Use FormData for file upload
+      const formData = new FormData()
+      formData.append('image_file', imageFile)
+      formData.append('name', product.name)
+      formData.append('description', product.description)
+      formData.append('price', product.price.toString())
+      formData.append('category', product.category)
+      formData.append('stock', product.stock.toString())
+      formData.append('popular', product.popular ? 'true' : 'false')
+      
+      const url = `${API_BASE_URL}/products/${id}/`
+      const response = await fetch(url, {
+        method: 'PUT',
+        body: formData,
+        // Don't set Content-Type header - browser will set it with boundary for FormData
+      })
+      
+      if (!response.ok) {
+        let errorMessage = `HTTP error! status: ${response.status}`
+        try {
+          const errorData = await response.json()
+          errorMessage = errorData.detail || errorData.error || errorMessage
+        } catch {
+          // If response is not JSON, use status text
+          errorMessage = response.statusText || errorMessage
+        }
+        throw new Error(errorMessage)
+      }
+      
+      const data = await response.json()
+      return data.data || data
+    } else {
+      // Use JSON for regular data
+      return apiRequest<any>(`/products/${id}/`, {
+        method: 'PUT',
+        body: JSON.stringify(product),
+      })
+    }
   },
 
   delete: async (id: string) => {

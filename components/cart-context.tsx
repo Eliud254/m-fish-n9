@@ -36,20 +36,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   
   // Load cart from localStorage on mount
   useEffect(() => {
-    const savedCart = localStorage.getItem('mfish-cart')
-    if (savedCart) {
-      try {
-        setItems(JSON.parse(savedCart))
-      } catch (e) {
-        console.error('Failed to parse saved cart', e)
+    if (typeof window !== 'undefined') {
+      const savedCart = localStorage.getItem('mfish-cart')
+      if (savedCart) {
+        try {
+          setItems(JSON.parse(savedCart))
+        } catch (e) {
+          console.error('Failed to parse saved cart', e)
+        }
       }
     }
   }, [])
   
   // Save cart to localStorage when it changes
   useEffect(() => {
-    if (items.length > 0) {
-      localStorage.setItem('mfish-cart', JSON.stringify(items))
+    if (typeof window !== 'undefined') {
+      if (items.length > 0) {
+        localStorage.setItem('mfish-cart', JSON.stringify(items))
+      } else {
+        localStorage.removeItem('mfish-cart')
+      }
     }
   }, [items])
   
@@ -82,12 +88,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   
   // Remove item from cart
   const removeFromCart = (id: string) => {
-    setItems(prevItems => prevItems.filter(item => item.id !== id))
-    
-    // If cart becomes empty after removing item, also remove from localStorage
-    if (items.length === 1) {
-      localStorage.removeItem('mfish-cart')
-    }
+    setItems(prevItems => {
+      const newItems = prevItems.filter(item => item.id !== id)
+      // If cart becomes empty after removing item, also remove from localStorage
+      if (newItems.length === 0 && typeof window !== 'undefined') {
+        localStorage.removeItem('mfish-cart')
+      }
+      return newItems
+    })
   }
   
   // Get quantity of a specific item in cart

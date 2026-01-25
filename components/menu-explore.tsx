@@ -1,58 +1,49 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { ProductCard } from "@/components/product-card"
 import { useCart } from "@/components/cart-context"
 import Link from "next/link"
-
-// Menu items - matching the menu page
-const menuItems = [
-  {
-    id: "fried-fish-1",
-    name: "Fried Fish",
-    description: "Whole fish fried to perfection with our signature spice blend",
-    price: 500,
-    image: "/fried-tilapia.jpg",
-    category: "fried-fish",
-    popular: true,
-  },
-  {
-    id: "fried-omena-1",
-    name: "Fried Omena",
-    description: "Fresh omena (silver cyprinid) fried to crispy perfection",
-    price: 200,
-    image: "/mfish-box-1.jpg",
-    category: "fried-omena",
-    popular: true,
-  },
-  {
-    id: "fresh-omena-1",
-    name: "Fresh Omena",
-    description: "Freshly caught omena, cleaned and ready to cook",
-    price: 150,
-    image: "/mfish-box-2.jpg",
-    category: "fresh-omena",
-    popular: true,
-  },
-  {
-    id: "fried-fillet-1",
-    name: "Fried Fillet",
-    description: "Tender fish fillets fried to golden perfection",
-    price: 500,
-    image: "/mfish-box-3.jpg",
-    category: "fried-fillet",
-    popular: true,
-  },
-]
+import { productsApi } from "@/lib/api"
 
 export function MenuExplore() {
   const { addToCart } = useCart()
+  const [menuItems, setMenuItems] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const handleAddToCart = (item: typeof menuItems[0]) => {
+  // Fetch products from API
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true)
+        const products = await productsApi.getAll()
+        // Show popular products first, then all products, limit to 4 items
+        const popularProducts = products.filter((p: any) => p.popular)
+        const allProducts = products.filter((p: any) => !p.popular)
+        const displayProducts = [...popularProducts, ...allProducts].slice(0, 4)
+        setMenuItems(displayProducts)
+      } catch (error) {
+        console.error('Error fetching products:', error)
+        setMenuItems([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchProducts()
+    
+    // Refresh every 10 seconds to show new products
+    const interval = setInterval(fetchProducts, 10000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const handleAddToCart = (item: any) => {
     const cartItem = {
       id: item.id,
       name: item.name,
       price: item.price,
-      image: item.image
+      image: item.image,
+      description: item.description
     }
     addToCart(cartItem)
   }
@@ -79,7 +70,7 @@ export function MenuExplore() {
           <div className="text-center py-12">
             <div className="animate-pulse text-gray-500">Loading products...</div>
           </div>
-        ) : (
+        ) : menuItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-8">
             {menuItems.map((item) => (
               <ProductCard
@@ -92,6 +83,10 @@ export function MenuExplore() {
                 onAddToCart={() => handleAddToCart(item)}
               />
             ))}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-gray-500">No products available yet. Check back soon!</p>
           </div>
         )}
         

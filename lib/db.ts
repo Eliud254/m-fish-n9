@@ -237,61 +237,8 @@ export function verifyAdmin(email: string, password: string): Admin | null {
 
 // Initialize default data if files don't exist
 export function initializeDefaultData() {
-  // Initialize products if empty
-  const products = getProducts()
-  if (products.length === 0) {
-    const defaultProducts: Product[] = [
-      {
-        id: "fried-fish-1",
-        name: "Fried Fish",
-        description: "Whole fish fried to perfection with our signature spice blend",
-        price: 500,
-        image: "/fried-tilapia.jpg",
-        category: "fried-fish",
-        popular: true,
-        stock: 50,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      },
-      {
-        id: "fried-omena-1",
-        name: "Fried Omena",
-        description: "Fresh omena (silver cyprinid) fried to crispy perfection. KSh 200 per container",
-        price: 200,
-        image: "/mfish-box-1.jpg",
-        category: "fried-omena",
-        popular: true,
-        stock: 40,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      },
-      {
-        id: "fresh-omena-1",
-        name: "Fresh Omena",
-        description: "Freshly caught omena, cleaned and ready to cook. KSh 150 per container",
-        price: 150,
-        image: "/mfish-box-2.jpg",
-        category: "fresh-omena",
-        popular: true,
-        stock: 60,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      },
-      {
-        id: "fried-fillet-1",
-        name: "Fried Fillet",
-        description: "Tender fish fillets fried to golden perfection",
-        price: 500,
-        image: "/mfish-box-3.jpg",
-        category: "fried-fillet",
-        popular: true,
-        stock: 45,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      },
-    ]
-    writeFile(PRODUCTS_FILE, defaultProducts)
-  }
+  // Products are now managed through Django backend API
+  // No default products initialization needed
 
   // Initialize admin if empty
   const admins = readFile<Admin[]>(ADMIN_FILE, [])

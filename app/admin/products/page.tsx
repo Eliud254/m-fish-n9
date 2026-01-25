@@ -23,53 +23,15 @@ import {
 } from "@/components/ui/select"
 import { Search, Plus, Edit, Trash2, Package } from "lucide-react"
 import Image from "next/image"
-
-const mockProducts = [
-  {
-    id: "fried-fish-1",
-    name: "Fried Fish",
-    description: "Whole fish fried to perfection with our signature spice blend",
-    price: 500,
-    image: "/fried-tilapia.jpg",
-    category: "fried-fish",
-    popular: true,
-    stock: 50,
-  },
-  {
-    id: "fried-omena-1",
-    name: "Fried Omena",
-    description: "Fresh omena (silver cyprinid) fried to crispy perfection. KSh 200 per container",
-    price: 200,
-    image: "/mfish-box-1.jpg",
-    category: "fried-omena",
-    popular: true,
-    stock: 40,
-  },
-  {
-    id: "fresh-omena-1",
-    name: "Fresh Omena",
-    description: "Freshly caught omena, cleaned and ready to cook. KSh 150 per container",
-    price: 150,
-    image: "/mfish-box-2.jpg",
-    category: "fresh-omena",
-    popular: true,
-    stock: 60,
-  },
-  {
-    id: "fried-fillet-1",
-    name: "Fried Fillet",
-    description: "Tender fish fillets fried to golden perfection",
-    price: 500,
-    image: "/mfish-box-3.jpg",
-    category: "fried-fillet",
-    popular: true,
-    stock: 45,
-  },
-]
+import { getImageUrl as getImageUrlUtil } from "@/lib/utils"
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  
+  // Ensure products is always an array
+  const safeProducts = Array.isArray(products) ? products : []
   const [searchQuery, setSearchQuery] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<string | null>(null)
@@ -77,30 +39,41 @@ export default function ProductsPage() {
     name: "",
     description: "",
     price: "",
-    image: "/fried-tilapia.jpg",
+    image: "",
     category: "",
     stock: "",
     popular: false,
   })
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
 
-  // Fetch products from API
+  // Fetch products from API with real-time polling
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true)
+        setError(null)
         const fetchedProducts = await productsApi.getAll()
-        setProducts(fetchedProducts)
-      } catch (error) {
+        // Ensure we always set an array
+        setProducts(Array.isArray(fetchedProducts) ? fetchedProducts : [])
+      } catch (error: any) {
         console.error('Error fetching products:', error)
-        // Fallback to empty array
+        setError(error.message || 'Failed to fetch products. Please check if the Django backend is running.')
         setProducts([])
       } finally {
         setLoading(false)
       }
     }
 
+    // Initial fetch
     fetchProducts()
+
+    // Poll every 10 seconds for real-time updates
+    const interval = setInterval(fetchProducts, 10000)
+
+    return () => clearInterval(interval)
   }, [])
 
   const formatCurrency = (amount: number) => {
@@ -118,9 +91,10 @@ export default function ProductsPage() {
       .join(' ')
   }
 
-  const filteredProducts = products.filter(product =>
-    product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.description.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredProducts = safeProducts.filter(product =>
+    product && product.name && product.description &&
+    (product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    product.description.toLowerCase().includes(searchQuery.toLowerCase()))
   )
 
   const categories = [
@@ -153,65 +127,75 @@ export default function ProductsPage() {
       newErrors.stock = "Valid stock quantity is required"
     }
 
-    if (!formData.image.trim()) {
-      newErrors.image = "Image URL is required"
+    // Only require image file for new products (not when editing)
+    if (!editingProduct && !imageFile) {
+      newErrors.image = "Product image is required"
     }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!validateForm()) {
       return
     }
 
-    if (editingProduct) {
-      // Update existing product
-      setProducts(products.map(product => 
-        product.id === editingProduct 
-          ? {
-              ...product,
-              name: formData.name.trim(),
-              description: formData.description.trim(),
-              price: parseFloat(formData.price),
-              image: formData.image.trim(),
-              category: formData.category,
-              popular: formData.popular,
-              stock: parseInt(formData.stock),
-            }
-          : product
-      ))
-      setEditingProduct(null)
-    } else {
-      // Add new product
-      const newProduct = {
-        id: `${formData.category}-${Date.now()}`,
+    setSaving(true)
+    try {
+      // Require image file for new products
+      if (!editingProduct && !imageFile) {
+        setErrors({ image: "Product image is required" })
+        setSaving(false)
+        return
+      }
+
+      const productData = {
         name: formData.name.trim(),
         description: formData.description.trim(),
         price: parseFloat(formData.price),
-        image: formData.image.trim(),
+        image: editingProduct && !imageFile ? formData.image : '', // Keep existing image if editing without new upload
         category: formData.category,
         popular: formData.popular,
         stock: parseInt(formData.stock),
       }
-      setProducts([...products, newProduct])
+
+      if (editingProduct) {
+        // Update existing product
+        const updatedProduct = await productsApi.update(editingProduct, productData, imageFile || undefined)
+        setProducts(safeProducts.map(product => 
+          product.id === editingProduct ? updatedProduct : product
+        ))
+        setEditingProduct(null)
+      } else {
+        // Add new product
+        const newProduct = await productsApi.create(productData, imageFile || undefined)
+        setProducts([...safeProducts, newProduct])
+      }
+      
+      // Reset form
+      setFormData({
+        name: "",
+        description: "",
+        price: "",
+        image: "",
+        category: "",
+        stock: "",
+        popular: false,
+      })
+      setImageFile(null)
+      setImagePreview(null)
+      setErrors({})
+      setIsDialogOpen(false)
+    } catch (error: any) {
+      console.error('Error saving product:', error)
+      const errorMessage = error.message || 'Failed to save product. Please try again.'
+      alert(errorMessage)
+      setSaving(false)
+      // Don't close dialog on error so user can retry
     }
-    
-    // Reset form
-    setFormData({
-      name: "",
-      description: "",
-      price: "",
-      image: "/fried-tilapia.jpg",
-      category: "",
-      stock: "",
-      popular: false,
-    })
-    setErrors({})
-    setIsDialogOpen(false)
   }
 
   const handleEdit = (productId: string) => {
@@ -227,6 +211,9 @@ export default function ProductsPage() {
         stock: product.stock.toString(),
         popular: product.popular,
       })
+      setImageFile(null)
+      // Show existing product image as preview
+      setImagePreview(product.image ? getImageUrlUtil(product.image) : null)
       setIsDialogOpen(true)
     }
   }
@@ -235,7 +222,7 @@ export default function ProductsPage() {
     if (confirm("Are you sure you want to delete this product?")) {
       try {
         await productsApi.delete(productId)
-        setProducts(products.filter(p => p.id !== productId))
+        setProducts(safeProducts.filter(p => p.id !== productId))
       } catch (error) {
         console.error('Error deleting product:', error)
         alert('Failed to delete product. Please try again.')
@@ -250,11 +237,13 @@ export default function ProductsPage() {
       name: "",
       description: "",
       price: "",
-      image: "/fried-tilapia.jpg",
+      image: "",
       category: "",
       stock: "",
       popular: false,
     })
+    setImageFile(null)
+    setImagePreview(null)
     setErrors({})
   }
 
@@ -267,6 +256,19 @@ export default function ProductsPage() {
         delete newErrors[field]
         return newErrors
       })
+    }
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      setImageFile(file)
+      // Create preview
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string)
+      }
+      reader.readAsDataURL(file)
     }
   }
 
@@ -390,22 +392,44 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* Image URL */}
+              {/* Image Upload */}
               <div className="space-y-2">
-                <Label htmlFor="image">Image URL *</Label>
-                <Input
-                  id="image"
-                  value={formData.image}
-                  onChange={(e) => handleInputChange("image", e.target.value)}
-                  placeholder="/fried-tilapia.jpg"
-                  className={errors.image ? "border-red-500" : ""}
-                />
-                {errors.image && (
-                  <p className="text-xs text-red-500">{errors.image}</p>
-                )}
-                <p className="text-xs text-gray-500">
-                  Use existing images: /fried-tilapia.jpg, /mfish-box-1.jpg, /mfish-box-2.jpg, etc.
-                </p>
+                <Label htmlFor="image_file">Product Image *</Label>
+                <div className="space-y-3">
+                  {/* File Upload */}
+                  <div>
+                    <Input
+                      id="image_file"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className={`cursor-pointer ${errors.image ? "border-red-500" : ""}`}
+                      required={!editingProduct}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {editingProduct 
+                        ? "Upload a new image to replace the current one (optional)"
+                        : "Upload a product image (JPG, PNG, or other image format) *"}
+                    </p>
+                    {errors.image && (
+                      <p className="text-xs text-red-500 mt-1">{errors.image}</p>
+                    )}
+                  </div>
+                  
+                  {/* Image Preview */}
+                  {imagePreview && (
+                    <div className="relative w-full h-48 rounded-md border border-gray-200 overflow-hidden">
+                      <Image
+                        src={imagePreview.startsWith('data:') || imagePreview.startsWith('http') 
+                          ? imagePreview 
+                          : getImageUrlUtil(imagePreview)}
+                        alt="Preview"
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Popular Checkbox */}
@@ -427,24 +451,17 @@ export default function ProductsPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => {
-                    setIsDialogOpen(false)
-                    setFormData({
-                      name: "",
-                      description: "",
-                      price: "",
-                      image: "/fried-tilapia.jpg",
-                      category: "",
-                      stock: "",
-                      popular: false,
-                    })
-                    setErrors({})
-                  }}
+                  onClick={handleCancel}
+                  disabled={saving}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-red-600 hover:bg-red-700">
-                  Add Product
+                <Button 
+                  type="submit" 
+                  className="bg-red-600 hover:bg-red-700"
+                  disabled={saving}
+                >
+                  {saving ? 'Saving...' : editingProduct ? 'Update Product' : 'Add Product'}
                 </Button>
               </div>
             </form>
@@ -470,16 +487,39 @@ export default function ProductsPage() {
         <div className="text-center py-12">
           <div className="animate-pulse text-gray-500">Loading products...</div>
         </div>
+      ) : error ? (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center py-8">
+              <div className="text-red-600 font-semibold mb-2">Connection Error</div>
+              <p className="text-sm text-gray-600 mb-4">{error}</p>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-left max-w-2xl mx-auto">
+                <p className="text-sm font-semibold text-yellow-800 mb-2">To fix this:</p>
+                <ol className="text-xs text-yellow-700 list-decimal list-inside space-y-1">
+                  <li>Open a terminal and navigate to the <code className="bg-yellow-100 px-1 rounded">backend</code> folder</li>
+                  <li>Run: <code className="bg-yellow-100 px-1 rounded">python manage.py migrate</code> (if you haven't already)</li>
+                  <li>Run: <code className="bg-yellow-100 px-1 rounded">python manage.py runserver</code></li>
+                  <li>Make sure the server is running on <code className="bg-yellow-100 px-1 rounded">http://localhost:8000</code></li>
+                </ol>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filteredProducts.map((product) => (
           <Card key={product.id} className="overflow-hidden">
             <div className="relative h-40 w-full">
               <Image
-                src={product.image}
+                src={getImageUrlUtil(product.image)}
                 alt={product.name}
                 fill
                 className="object-cover"
+                onError={(e) => {
+                  // Hide image if it fails to load
+                  const target = e.target as HTMLImageElement
+                  target.style.display = 'none'
+                }}
               />
             </div>
             <CardHeader className="pb-2">

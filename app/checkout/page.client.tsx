@@ -9,11 +9,43 @@ import { useCart } from "@/components/cart-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatPrice } from "@/lib/utils"
 import { ordersApi } from "@/lib/api"
+
+// Form field component for better reusability
+const FormField = ({ label, name, type = 'text', required = true, formData, handleInputChange, ...props }: { label: string; name: string; type?: string; required?: boolean; formData: any; handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void; [key: string]: any }) => {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={name} className="text-sm font-medium text-gray-700">
+        {label} {required && <span className="text-red-500">*</span>}
+      </Label>
+      {type === 'textarea' ? (
+        <textarea
+          id={name}
+          name={name}
+          required={required}
+          className="flex w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50 min-h-[100px]"
+          value={formData[name as keyof typeof formData] as string}
+          onChange={handleInputChange}
+          {...props}
+        />
+      ) : (
+        <Input
+          id={name}
+          name={name}
+          type={type}
+          required={required}
+          className="w-full rounded-lg border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500"
+          value={formData[name as keyof typeof formData] as string}
+          onChange={handleInputChange}
+          {...props}
+        />
+      )}
+    </div>
+  )
+}
 
 // Nairobi delivery zones - Based on distance from Lucky Summer
 // Base location: Lucky Summer (Free delivery)
@@ -84,7 +116,7 @@ const deliveryZones = [
   { id: "athiriver", name: "Athi River", fee: 350 },
 ]
 
-// Payment methods
+// Payment methods - Only M-Pesa
 const paymentMethods = [
   { 
     id: "mpesa", 
@@ -94,24 +126,6 @@ const paymentMethods = [
     bgColor: "bg-green-100",
     borderColor: "border-green-500",
     buttonText: "Pay with M-Pesa"
-  },
-  { 
-    id: "card", 
-    name: "Credit/Debit Card", 
-    description: "Secure payment with card",
-    icon: <CreditCard className="h-5 w-5 text-blue-600" />,
-    bgColor: "bg-blue-100",
-    borderColor: "border-blue-500",
-    buttonText: "Pay with Card"
-  },
-  { 
-    id: "cash", 
-    name: "Cash on Delivery", 
-    description: "Pay when your order arrives",
-    icon: <CreditCard className="h-5 w-5 text-gray-600" />,
-    bgColor: "bg-gray-100",
-    borderColor: "border-gray-500",
-    buttonText: "Pay on Delivery"
   }
 ]
 
@@ -279,39 +293,6 @@ export function CheckoutClient() {
   
   // Get selected payment method details
   const selectedPaymentDetails = paymentMethods.find(p => p.id === paymentMethod)
-  
-  // Form field component for better reusability
-  const FormField = ({ label, name, type = 'text', required = true, ...props }: { label: string; name: string; type?: string; required?: boolean; [key: string]: any }) => {
-    return (
-      <div className="space-y-1.5">
-        <Label htmlFor={name} className="text-sm font-medium text-gray-700">
-          {label} {required && <span className="text-red-500">*</span>}
-        </Label>
-        {type === 'textarea' ? (
-          <textarea
-            id={name}
-            name={name}
-            required={required}
-            className="flex w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50 min-h-[100px]"
-            value={formData[name as keyof typeof formData] as string}
-            onChange={handleInputChange}
-            {...props}
-          />
-        ) : (
-          <Input
-            id={name}
-            name={name}
-            type={type}
-            required={required}
-            className="w-full rounded-lg border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500"
-            value={formData[name as keyof typeof formData] as string}
-            onChange={handleInputChange}
-            {...props}
-          />
-        )}
-      </div>
-    )
-  }
 
   // Order confirmation screen
   if (orderPlaced) {
@@ -466,6 +447,8 @@ export function CheckoutClient() {
                       label="Full Name" 
                       name="fullName"
                       placeholder="John Doe"
+                      formData={formData}
+                      handleInputChange={handleInputChange}
                     />
                     
                     <FormField 
@@ -473,6 +456,8 @@ export function CheckoutClient() {
                       name="phoneNumber"
                       type="tel"
                       placeholder="07XXXXXXXX"
+                      formData={formData}
+                      handleInputChange={handleInputChange}
                     />
                     
                     <div className="md:col-span-2">
@@ -480,6 +465,8 @@ export function CheckoutClient() {
                         label="Delivery Address" 
                         name="address"
                         placeholder="House number, street, apartment (if any)"
+                        formData={formData}
+                        handleInputChange={handleInputChange}
                       />
                     </div>
                     
@@ -519,6 +506,8 @@ export function CheckoutClient() {
                         type="textarea"
                         required={false}
                         placeholder="Gate code, building color, landmarks, etc."
+                        formData={formData}
+                        handleInputChange={handleInputChange}
                       />
                     </div>
                   </div>
@@ -733,59 +722,41 @@ export function CheckoutClient() {
           <div className="space-y-6">
             <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
               <div className="mb-6 flex items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
-                  <CreditCard className="h-5 w-5 text-red-600" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-50">
+                  <Phone className="h-5 w-5 text-green-600" />
                 </div>
                 <h2 className="ml-3 text-xl font-semibold text-gray-900">Payment Method</h2>
               </div>
               
-              <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="space-y-3">
-                {paymentMethods.map((method) => (
-                  <div 
-                    key={method.id}
-                    className={`flex items-center rounded-xl border p-4 cursor-pointer transition-all ${
-                      paymentMethod === method.id 
-                        ? `${method.bgColor} ${method.borderColor} shadow-sm` 
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <RadioGroupItem value={method.id} id={method.id} className="sr-only" />
-                    <Label 
-                      htmlFor={method.id}
-                      className="flex items-center flex-1 cursor-pointer"
-                    >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${method.bgColor}`}>
-                        {method.icon}
-                      </div>
-                      <div className="ml-3">
-                        <p className="font-medium text-gray-900">{method.name}</p>
-                        <p className="text-xs text-gray-500">{method.description}</p>
-                      </div>
-                    </Label>
-                  </div>
-                ))}
-              </RadioGroup>
+              {/* M-Pesa Payment Section */}
+              <div className="flex items-center rounded-xl border border-green-500 bg-green-100 p-4">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center bg-green-100">
+                  <Phone className="h-5 w-5 text-green-600" />
+                </div>
+                <div className="ml-3">
+                  <p className="font-medium text-gray-900">M-Pesa</p>
+                  <p className="text-xs text-gray-500">Pay via M-Pesa mobile money</p>
+                </div>
+              </div>
               
               {/* Payment Phone Number Input for M-Pesa */}
-              {paymentMethod === "mpesa" && (
-                <div className="mt-6 pt-6 border-t border-gray-200">
-                  <Label htmlFor="paymentPhone" className="text-sm font-medium text-gray-700 mb-2 block">
-                    M-Pesa Phone Number <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="paymentPhone"
-                    type="tel"
-                    placeholder="07XXXXXXXX"
-                    value={paymentPhone}
-                    onChange={(e) => setPaymentPhone(e.target.value)}
-                    className="w-full rounded-lg border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500"
-                    required
-                  />
-                  <p className="text-xs text-gray-500 mt-2">
-                    Enter the phone number registered with M-Pesa
-                  </p>
-                </div>
-              )}
+              <div className="mt-6 pt-6 border-t border-gray-200">
+                <Label htmlFor="paymentPhone" className="text-sm font-medium text-gray-700 mb-2 block">
+                  M-Pesa Phone Number <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="paymentPhone"
+                  type="tel"
+                  placeholder="07XXXXXXXX"
+                  value={paymentPhone}
+                  onChange={(e) => setPaymentPhone(e.target.value)}
+                  className="w-full rounded-lg border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-colors focus:border-red-500 focus:ring-1 focus:ring-red-500"
+                  required
+                />
+                <p className="text-xs text-gray-500 mt-2">
+                  Enter the phone number registered with M-Pesa
+                </p>
+              </div>
             </div>
             
             <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
