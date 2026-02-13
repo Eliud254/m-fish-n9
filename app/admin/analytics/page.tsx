@@ -54,8 +54,8 @@ export default function AnalyticsPage() {
     )
   }
 
-  const revenueChange = calculateChange(analytics.revenue.thisMonth, analytics.revenue.lastMonth)
-  const ordersChange = calculateChange(analytics.orders.thisMonth, analytics.orders.lastMonth)
+  const revenueChange = calculateChange(analytics?.revenue?.thisMonth || 0, analytics?.revenue?.lastMonth || 0)
+  const ordersChange = calculateChange(analytics?.orders?.thisMonth || 0, analytics?.orders?.lastMonth || 0)
 
   return (
     <div className="space-y-4">
@@ -74,7 +74,7 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold text-gray-900">
-              {formatCurrency(analytics.revenue.thisMonth)}
+              {formatCurrency(analytics?.revenue?.thisMonth || 0)}
             </div>
             <div className="flex items-center gap-1 text-xs mt-0.5">
               {revenueChange.isPositive ? (
@@ -95,7 +95,7 @@ export default function AnalyticsPage() {
             <ShoppingBag className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl font-bold text-gray-900">{analytics.orders.thisMonth}</div>
+            <div className="text-xl font-bold text-gray-900">{analytics?.orders?.thisMonth || 0}</div>
             <div className="flex items-center gap-1 text-xs mt-0.5">
               {ordersChange.isPositive ? (
                 <TrendingUp className="h-3 w-3 text-green-600" />
@@ -115,9 +115,9 @@ export default function AnalyticsPage() {
             <Users className="h-4 w-4 text-purple-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-xl font-bold text-gray-900">{analytics.customers.total}</div>
+            <div className="text-xl font-bold text-gray-900">{analytics?.customers?.total || 0}</div>
             <p className="text-xs text-gray-500 mt-0.5">
-              {analytics.customers.newThisMonth} new this month
+              {analytics?.customers?.newThisMonth || 0} new this month
             </p>
           </CardContent>
         </Card>
@@ -129,10 +129,10 @@ export default function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold text-gray-900">
-              {formatCurrency(analytics.revenue.today)}
+              {formatCurrency(analytics?.revenue?.today || 0)}
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
-              {analytics.orders.today} orders today
+              {analytics?.orders?.today || 0} orders today
             </p>
           </CardContent>
         </Card>
@@ -150,11 +150,11 @@ export default function AnalyticsPage() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <span className="text-xs text-gray-600">This Month</span>
-                  <span className="font-bold text-sm">{formatCurrency(analytics.revenue.thisMonth)}</span>
+                  <span className="font-bold text-sm">{formatCurrency(analytics?.revenue?.thisMonth || 0)}</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-green-600 h-2 rounded-full" 
+                  <div
+                    className="bg-green-600 h-2 rounded-full"
                     style={{ width: "100%" }}
                   />
                 </div>
@@ -162,11 +162,11 @@ export default function AnalyticsPage() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <span className="text-xs text-gray-600">Last Month</span>
-                  <span className="font-bold text-sm">{formatCurrency(analytics.revenue.lastMonth)}</span>
+                  <span className="font-bold text-sm">{formatCurrency(analytics?.revenue?.lastMonth || 0)}</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-gray-400 h-2 rounded-full" 
+                  <div
+                    className="bg-gray-400 h-2 rounded-full"
                     style={{ width: "89.6%" }}
                   />
                 </div>
@@ -185,11 +185,11 @@ export default function AnalyticsPage() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <span className="text-xs text-gray-600">This Month</span>
-                  <span className="font-bold text-sm">{mockAnalytics.orders.thisMonth} orders</span>
+                  <span className="font-bold text-sm">{analytics?.orders?.thisMonth || 0} orders</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-blue-600 h-2 rounded-full" 
+                  <div
+                    className="bg-blue-600 h-2 rounded-full"
                     style={{ width: "100%" }}
                   />
                 </div>
@@ -197,11 +197,11 @@ export default function AnalyticsPage() {
               <div>
                 <div className="flex justify-between items-center mb-1.5">
                   <span className="text-xs text-gray-600">Last Month</span>
-                  <span className="font-bold text-sm">{analytics.orders.lastMonth} orders</span>
+                  <span className="font-bold text-sm">{analytics?.orders?.lastMonth || 0} orders</span>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-gray-400 h-2 rounded-full" 
+                  <div
+                    className="bg-gray-400 h-2 rounded-full"
                     style={{ width: "91%" }}
                   />
                 </div>
@@ -219,7 +219,7 @@ export default function AnalyticsPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
-            {analytics.topProducts.map((product, index) => (
+            {(analytics?.topProducts || []).map((product: any, index: number) => (
               <div key={index} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">

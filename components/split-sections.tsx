@@ -1,118 +1,109 @@
+"use client"
+
 import { Button } from "@/components/ui/button"
-import { ArrowRight, Shield, Clock, Star } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import Image from "next/image"
+import { useScrollReveal } from "@/hooks/use-scroll-reveal"
 
 const sections = [
   {
     id: 1,
     title: "Delicious tilapia delivered to your doorstep",
     description:
-      "Your favorite local restaurants and tilapia dishes, delivered fresh to your door across Kenya. From crispy fish to grilled perfection, we've got every craving covered.",
-    features: ["Fresh daily preparation", "30-minute delivery", "Premium quality guaranteed"],
-    cta: "Order now",
+      "Your favorite tilapia dishes, delivered fresh to your door across Nairobi. From crispy fish to grilled perfection, every craving covered.",
+    features: ["Fresh daily preparation", "60-minute delivery", "Premium quality guaranteed"],
+    cta: "Order Now",
     image: "/mfish-friends-picnic.jpg",
-    imageAlt: "Friends enjoying M-fish tilapia outdoors",
+    imageAlt: "Friends enjoying M-fish tilapia",
     reverse: false,
-    bgColor: "bg-gray-50",
   },
   {
     id: 2,
     title: "Save with M-Fish premium delivery",
     description:
-      "Get unlimited free delivery and exclusive member prices on all your favorite tilapia dishes across Kenya. Save money while enjoying premium quality.",
+      "Get unlimited free delivery and exclusive member prices on all your favorite tilapia dishes. Save money while enjoying premium quality.",
     features: ["KSh 0 delivery fees", "Exclusive member prices", "Priority support"],
     cta: "Try M-Fish",
     image: "/mfish-box-1.jpg",
     imageAlt: "M-fish premium combo meal",
     reverse: true,
-    bgColor: "bg-white",
     highlight: true,
-  },
-  {
-    id: 3,
-    title: "Fresh tilapia ingredients at your fingertips",
-    description:
-      "Need ingredients to cook your own tilapia? We deliver fresh fish, spices, and cooking essentials from local Kenyan stores in minutes.",
-    features: ["Fresh ingredients", "Local store partnerships", "Same-day delivery"],
-    cta: "Shop groceries",
-    image: "/mfish-box-2.jpg",
-    imageAlt: "M-fish meal with beverages",
-    reverse: false,
-    bgColor: "bg-gray-50",
-  },
-  {
-    id: 4,
-    title: "Quick access to local convenience stores",
-    description:
-      "From snacks to household items, get everything delivered from your neighborhood convenience stores across Kenya alongside your tilapia order.",
-    features: ["24/7 availability", "Instant delivery", "Wide selection"],
-    cta: "Browse stores",
-    image: "/mfish-box-3.jpg",
-    imageAlt: "M-fish signature crispy tilapia box",
-    reverse: true,
-    bgColor: "bg-white",
   },
 ]
 
 export function SplitSections() {
   return (
     <div>
-      {sections.map((section) => (
-        <section key={section.id} className={`py-24 ${section.bgColor}`}>
-          <div className="container px-4">
-            <div
-              className={`grid lg:grid-cols-2 gap-16 items-center ${section.reverse ? "lg:grid-flow-col-dense" : ""}`}
-            >
-              {/* Content */}
-              <div className={`space-y-8 ${section.reverse ? "lg:col-start-2" : ""}`}>
-                <h2 className="text-4xl lg:text-5xl font-bold text-gray-900 leading-tight tracking-tight">
-                  {section.title}
-                </h2>
-                <p className="text-xl text-gray-600 leading-relaxed tracking-wide">
-                  {section.description}
-                </p>
-                <ul className="space-y-4">
-                  {section.features.map((feature, index) => (
-                    <li key={index} className="flex items-center gap-3">
-                      <div className="w-6 h-6 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
-                        <div className="w-2 h-2 bg-red-600 rounded-full"></div>
-                      </div>
-                      <span className="text-lg text-gray-700 font-medium">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-4">
-                  <Button className="bg-red-600 hover:bg-red-700 h-14 px-8 rounded-xl font-bold text-lg group shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                    {section.cta}
-                    <ArrowRight className="h-5 w-5 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                </div>
-              </div>
+      {sections.map((section, sectionIdx) => {
+        return <SplitSection key={section.id} section={section} index={sectionIdx} />
+      })}
+    </div>
+  )
+}
 
-              {/* Image */}
-              <div
-                className={`relative ${section.reverse ? "lg:col-start-1 lg:row-start-1" : ""}`}
-              >
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl transform hover:scale-[1.02] transition-all duration-500">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-black/10 to-transparent z-10"></div>
-                  <Image
-                    src={section.image}
-                    alt={section.imageAlt}
-                    width={700}
-                    height={500}
-                    className="w-full h-auto object-cover"
-                  />
-                  {section.highlight && (
-                    <div className="absolute top-6 right-6 bg-red-600 text-white rounded-full px-4 py-2 font-bold text-sm shadow-lg z-20">
-                      MOST POPULAR
-                    </div>
-                  )}
-                </div>
-              </div>
+function SplitSection({ section, index }: { section: typeof sections[0]; index: number }) {
+  const revealRef = useScrollReveal()
+
+  return (
+    <section className={`py-24 lg:py-32 ${index % 2 === 0 ? "bg-white" : "bg-[var(--color-cream)]"}`}>
+      <div ref={revealRef} className="reveal max-w-7xl mx-auto px-5 md:px-8">
+        <div
+          className={`grid lg:grid-cols-2 gap-12 lg:gap-20 items-center ${section.reverse ? "lg:grid-flow-col-dense" : ""
+            }`}
+        >
+          {/* Content */}
+          <div className={`space-y-8 ${section.reverse ? "lg:col-start-2" : ""}`}>
+            <h2
+              className="text-3xl md:text-4xl lg:text-5xl text-stone-900 tracking-tight"
+              style={{ fontFamily: "var(--font-dm-serif), 'DM Serif Display', serif", lineHeight: 1.05 }}
+            >
+              {section.title}
+            </h2>
+            <p className="text-stone-500 text-base leading-relaxed max-w-md">
+              {section.description}
+            </p>
+            <ul className="space-y-3">
+              {section.features.map((feature, idx) => (
+                <li key={idx} className="flex items-center gap-3">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
+                  <span className="text-[15px] text-stone-700 font-medium">
+                    {feature}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="pt-2">
+              <Button className="h-13 px-8 bg-stone-900 hover:bg-red-600 text-white rounded-full font-semibold text-[15px] shadow-lg hover:shadow-red-500/15 transition-all duration-300 group">
+                {section.cta}
+                <ArrowRight className="h-4 w-4 ml-2 transition-transform duration-300 group-hover:translate-x-1" />
+              </Button>
             </div>
           </div>
-        </section>
-      ))}
-    </div>
+
+          {/* Image */}
+          <div
+            className={`relative ${section.reverse ? "lg:col-start-1 lg:row-start-1" : ""}`}
+          >
+            <div className="relative overflow-hidden rounded-3xl group">
+              <Image
+                src={section.image}
+                alt={section.imageAlt}
+                width={700}
+                height={500}
+                className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+              />
+              {/* Subtle gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
+
+              {section.highlight && (
+                <div className="absolute top-5 right-5 bg-red-600 text-white rounded-full px-4 py-1.5 text-[11px] font-semibold tracking-wider uppercase shadow-lg">
+                  Most Popular
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }

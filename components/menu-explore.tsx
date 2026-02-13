@@ -1,103 +1,168 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { ProductCard } from "@/components/product-card"
-import { useCart } from "@/components/cart-context"
+import Image from "next/image"
 import Link from "next/link"
+import { useCart, CartItem } from "@/components/cart-context"
 import { productsApi } from "@/lib/api"
+import { getImageUrl, formatPrice } from "@/lib/utils"
+import { ArrowRight, Loader2 } from "lucide-react"
+
+interface Product {
+  id: string
+  name: string
+  description: string
+  price: number
+  image: string
+  category: string
+  popular: boolean
+  stock: number
+}
+
+// Group products by category
+function groupByCategory(products: Product[]): Record<string, Product[]> {
+  return products.reduce((groups, product) => {
+    const cat = product.category || "Uncategorized"
+    if (!groups[cat]) groups[cat] = []
+    groups[cat].push(product)
+    return groups
+  }, {} as Record<string, Product[]>)
+}
 
 export function MenuExplore() {
-  const { addToCart } = useCart()
-  const [menuItems, setMenuItems] = useState<any[]>([])
+  const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const { addToCart, setIsOpen } = useCart()
 
-  // Fetch products from API
   useEffect(() => {
-    const fetchProducts = async () => {
+    async function fetchProducts() {
+      setLoading(true)
+      setError(null)
       try {
-        setLoading(true)
-        const products = await productsApi.getAll()
-        // Show popular products first, then all products, limit to 4 items
-        const popularProducts = products.filter((p: any) => p.popular)
-        const allProducts = products.filter((p: any) => !p.popular)
-        const displayProducts = [...popularProducts, ...allProducts].slice(0, 4)
-        setMenuItems(displayProducts)
-      } catch (error) {
-        console.error('Error fetching products:', error)
-        setMenuItems([])
+        const data = await productsApi.getAll()
+        setProducts(data)
+      } catch (err: any) {
+        setError(err.message || "Failed to load menu")
       } finally {
         setLoading(false)
       }
     }
-
     fetchProducts()
-    
-    // Refresh every 10 seconds to show new products
-    const interval = setInterval(fetchProducts, 10000)
-    return () => clearInterval(interval)
   }, [])
 
-  const handleAddToCart = (item: any) => {
-    const cartItem = {
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image,
-      description: item.description
-    }
-    addToCart(cartItem)
-  }
+  const categories = groupByCategory(products)
+  const categoryList = Object.entries(categories)
 
   return (
-    <section className="py-16 bg-gradient-to-b from-gray-50 to-white">
-      <div className="container mx-auto px-4">
-        {/* Section Header */}
-        <div className="text-center mb-12">
-          <span className="inline-block text-red-600 text-sm font-semibold tracking-widest uppercase mb-3">
-            Delicious Selection
-          </span>
-          <h2 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-4 relative">
-            EXPLORE OUR MENU
-            <span className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 w-16 h-1 bg-red-600 rounded-full"></span>
-          </h2>
-          <p className="text-gray-600 max-w-2xl mx-auto mt-6 text-lg">
-            Discover our signature dishes made with the freshest ingredients and authentic flavors
-          </p>
-        </div>
-        
-        {/* Products Grid - matching menu page style */}
-        {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-pulse text-gray-500">Loading products...</div>
-          </div>
-        ) : menuItems.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-8">
-            {menuItems.map((item) => (
-              <ProductCard
-                key={item.id}
-                id={item.id}
-                name={item.name}
-                description={item.description}
-                price={Number(item.price)}
-                image={item.image}
-                onAddToCart={() => handleAddToCart(item)}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12">
-            <p className="text-gray-500">No products available yet. Check back soon!</p>
+    <section className="bg-white py-10 md:py-14">
+      <div className="max-w-[1200px] mx-auto px-4 md:px-6">
+        {/* Section Title */}
+        <h2 className="text-xl md:text-2xl font-black text-gray-900 uppercase tracking-tight mb-2">
+          Explore Our Menu
+        </h2>
+        <div className="h-px bg-gray-200 mb-8" />
+
+        {/* Loading State */}
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <Loader2 className="h-8 w-8 animate-spin text-red-600" />
+            <p className="text-sm text-gray-500 font-medium">Loading menu…</p>
           </div>
         )}
-        
-        {/* View All Menu Button */}
-        <div className="text-center mt-8">
-          <Link href="/menu">
-            <button className="bg-red-600 hover:bg-red-700 text-white font-semibold px-8 py-3 rounded-full transition-all duration-300 hover:scale-105 shadow-lg">
-              View All Menu Items
-            </button>
-          </Link>
-        </div>
+
+        {/* Error State */}
+        {error && !loading && (
+          <div className="text-center py-16 px-4">
+            <div className="bg-red-50 border border-red-100 rounded-2xl px-6 py-8 max-w-md mx-auto">
+              <p className="text-red-600 font-semibold text-sm mb-2">Could not load the menu</p>
+              <p className="text-gray-500 text-xs leading-relaxed">{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-4 text-xs font-bold text-red-600 hover:underline uppercase tracking-wider"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && !error && products.length === 0 && (
+          <div className="text-center py-16">
+            <p className="text-gray-400 text-sm font-medium">No menu items available yet.</p>
+          </div>
+        )}
+
+        {/* Category Grid (when we have products) */}
+        {!loading && !error && categoryList.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+            {categoryList.map(([categoryName, categoryProducts]) => {
+              // Use the first product's image as the category thumbnail
+              const thumbnail = categoryProducts[0]?.image
+              const count = categoryProducts.length
+
+              return (
+                <Link
+                  key={categoryName}
+                  href={`/menu?category=${encodeURIComponent(categoryName)}`}
+                  className="group flex flex-col items-center text-center"
+                >
+                  {/* Card */}
+                  <div className="w-full aspect-square rounded-2xl border-2 border-gray-100 bg-gray-50 overflow-hidden flex items-center justify-center p-4 transition-all duration-300 group-hover:border-red-200 group-hover:shadow-lg group-hover:-translate-y-1 relative">
+                    {thumbnail ? (
+                      <div className="relative w-full h-full">
+                        <Image
+                          src={getImageUrl(thumbnail)}
+                          alt={categoryName}
+                          fill
+                          className="object-contain scale-90 group-hover:scale-100 transition-transform duration-500"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement
+                            target.style.display = "none"
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="w-16 h-16 rounded-full bg-red-600 flex items-center justify-center">
+                          <ArrowRight className="h-8 w-8 text-white" />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Item count badge */}
+                    <span className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold rounded-full w-6 h-6 flex items-center justify-center">
+                      {count}
+                    </span>
+                  </div>
+
+                  {/* Label */}
+                  <span className="mt-3 text-xs md:text-sm font-extrabold text-gray-900 uppercase tracking-wide group-hover:text-red-600 transition-colors">
+                    {categoryName}
+                  </span>
+                </Link>
+              )
+            })}
+
+            {/* Browse All card */}
+            <Link
+              href="/menu"
+              className="group flex flex-col items-center text-center"
+            >
+              <div className="w-full aspect-square rounded-2xl border-2 border-gray-100 bg-gray-50 overflow-hidden flex items-center justify-center p-4 transition-all duration-300 group-hover:border-red-200 group-hover:shadow-lg group-hover:-translate-y-1">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-red-600 flex items-center justify-center">
+                    <ArrowRight className="h-8 w-8 text-white" />
+                  </div>
+                </div>
+              </div>
+              <span className="mt-3 text-xs md:text-sm font-extrabold text-gray-900 uppercase tracking-wide group-hover:text-red-600 transition-colors">
+                Browse All
+              </span>
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   )

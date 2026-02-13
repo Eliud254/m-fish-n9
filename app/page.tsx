@@ -1,5 +1,6 @@
 import { Header } from "@/components/header"
 import { Hero } from "@/components/hero"
+import { PromoBanner } from "@/components/promo-banner"
 import { MenuExplore } from "@/components/menu-explore"
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
     <div className="min-h-screen bg-white">
       <Header />
       <Hero />
+      <PromoBanner />
       <MenuExplore />
     </div>
   )

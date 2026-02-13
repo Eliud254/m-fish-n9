@@ -1,150 +1,150 @@
+"use client"
+
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Clock, Gift, Users, Sparkles, Mail } from "lucide-react"
+import { useScrollReveal } from "@/hooks/use-scroll-reveal"
 
 const promotions = [
   {
     id: 1,
     title: "Welcome Bonus",
-    description: "New to M-fish? Get an amazing discount on your first order when you spend $20 or more",
+    description: "New to M-Fish? Get an amazing discount on your first order of KSh 2,000 or more.",
     discount: "25% OFF",
     code: "WELCOME25",
     validUntil: "Limited Time",
     icon: Gift,
-    bgGradient: "from-red-500 via-red-600 to-red-700",
-    savings: "Save up to $12",
+    gradient: "from-red-600 to-red-700",
   },
   {
     id: 2,
-    title: "Family Feast Special",
-    description: "Perfect for family gatherings! Order our family combos and get incredible value",
-    discount: "Buy 3 Get 1 FREE",
+    title: "Family Feast",
+    description: "Perfect for gatherings! Order our family combos and get incredible value.",
+    discount: "Buy 3 Get 1",
     code: "FAMILY4",
-    validUntil: "This Week Only",
+    validUntil: "This Week",
     icon: Users,
-    bgGradient: "from-black via-gray-800 to-gray-900",
-    savings: "Save $15+",
+    gradient: "from-stone-800 to-stone-900",
   },
   {
     id: 3,
-    title: "Happy Hour Deals",
-    description: "Beat the rush and save big! Special prices on selected items during our happy hours",
+    title: "Happy Hour",
+    description: "Beat the rush! Special prices on selected items during happy hours.",
     discount: "30% OFF",
     code: "HAPPY30",
-    validUntil: "Daily 3-6 PM",
+    validUntil: "Daily 3–6 PM",
     icon: Clock,
-    bgGradient: "from-red-600 via-red-700 to-black",
-    savings: "Save $8-20",
+    gradient: "from-red-700 to-stone-900",
   },
 ]
 
 export function Promotions() {
-  return (
-    <section className="py-24 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute top-20 left-10 w-64 h-64 bg-red-200 rounded-full blur-3xl opacity-30 animate-pulse-slow"></div>
-      <div className="absolute bottom-20 right-10 w-80 h-80 bg-red-100 rounded-full blur-3xl opacity-40 animate-float"></div>
+  const revealRef = useScrollReveal()
 
-      <div className="container px-4 relative z-10">
-        <div className="text-center mb-20">
-          <div className="inline-flex items-center gap-2 bg-red-100 text-red-600 rounded-full px-6 py-2 text-sm font-semibold mb-6">
-            <Sparkles className="h-4 w-4" />
+  return (
+    <section className="py-28 lg:py-36 bg-[var(--color-cream)] relative overflow-hidden">
+      <div ref={revealRef} className="reveal max-w-7xl mx-auto px-5 md:px-8">
+        {/* Header */}
+        <div className="text-center mb-16 md:mb-20 max-w-2xl mx-auto">
+          <span className="text-[11px] font-semibold tracking-[0.3em] text-red-600 uppercase">
             Exclusive Offers
-          </div>
-          <h2 className="text-4xl md:text-6xl font-black text-gray-900 mb-6 leading-tight">
-            Special <span className="text-gradient">Deals</span>
+          </span>
+          <h2
+            className="text-4xl sm:text-5xl lg:text-6xl text-stone-900 tracking-tight mt-4 mb-6"
+            style={{ fontFamily: "var(--font-dm-serif), 'DM Serif Display', serif", lineHeight: 1 }}
+          >
+            Special <span className="text-red-600 italic">Deals</span>
           </h2>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-            Don't miss out on these incredible offers! Save big on your favorite tilapia dishes and discover new
-            flavors.
+          <p className="text-stone-500 text-base leading-relaxed">
+            Don't miss these limited-time offers on your favorite tilapia dishes.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 mb-20">
-          {promotions.map((promo, index) => (
-            <Card
+        {/* Promo Cards */}
+        <div className="grid md:grid-cols-3 gap-5 lg:gap-6 mb-16 md:mb-20">
+          {promotions.map((promo) => (
+            <div
               key={promo.id}
-              className="overflow-hidden border-0 shadow-xl hover:shadow-2xl transition-all duration-500 hover-lift rounded-3xl group"
+              className="group rounded-3xl overflow-hidden transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_rgba(0,0,0,0.1)]"
             >
-              <CardContent className="p-0">
-                <div className={`bg-gradient-to-br ${promo.bgGradient} text-white p-8 relative overflow-hidden`}>
-                  {/* Background Pattern */}
-                  <div className="absolute inset-0 opacity-10">
-                    <div className="absolute top-4 right-4 w-32 h-32 border border-white/20 rounded-full"></div>
-                    <div className="absolute bottom-4 left-4 w-24 h-24 border border-white/20 rounded-full"></div>
+              <div className={`bg-gradient-to-br ${promo.gradient} text-white p-8 lg:p-9 relative overflow-hidden min-h-[320px] flex flex-col justify-between`}>
+                {/* Decorative Circles */}
+                <div className="absolute -top-8 -right-8 w-32 h-32 border border-white/10 rounded-full" />
+                <div className="absolute -bottom-12 -left-12 w-40 h-40 border border-white/5 rounded-full" />
+
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between mb-8">
+                    <span className="text-[10px] font-semibold tracking-[0.2em] uppercase bg-white/15 px-3 py-1.5 rounded-full">
+                      {promo.validUntil}
+                    </span>
+                    <promo.icon className="h-6 w-6 opacity-60" />
                   </div>
 
-                  <div className="relative z-10">
-                    <div className="flex items-center justify-between mb-6">
-                      <Badge className="bg-white/20 text-white border-0 px-4 py-2 rounded-full font-semibold">
-                        {promo.validUntil}
-                      </Badge>
-                      <promo.icon className="h-8 w-8 opacity-80" />
-                    </div>
+                  <h3
+                    className="text-2xl tracking-tight mb-3"
+                    style={{ fontFamily: "var(--font-dm-serif), 'DM Serif Display', serif" }}
+                  >
+                    {promo.title}
+                  </h3>
+                  <p className="text-white/70 text-sm leading-relaxed mb-6">
+                    {promo.description}
+                  </p>
+                </div>
 
-                    <h3 className="text-2xl font-bold mb-3">{promo.title}</h3>
-                    <p className="text-white/90 mb-6 leading-relaxed">{promo.description}</p>
-
-                    <div className="space-y-3">
-                      <div className="text-4xl font-black">{promo.discount}</div>
-                      <div className="text-sm font-semibold bg-white/20 rounded-full px-4 py-2 inline-block">
-                        Code: {promo.code}
-                      </div>
-                      <div className="text-sm opacity-90">{promo.savings}</div>
-                    </div>
+                <div className="relative z-10 space-y-3">
+                  <div
+                    className="text-3xl lg:text-4xl tracking-tight"
+                    style={{ fontFamily: "var(--font-dm-serif), 'DM Serif Display', serif" }}
+                  >
+                    {promo.discount}
                   </div>
+                  <span className="inline-block text-[11px] font-medium bg-white/15 rounded-full px-3 py-1.5 tracking-wider">
+                    Code: {promo.code}
+                  </span>
                 </div>
-
-                <div className="p-8 bg-white">
-                  <Button className="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 rounded-full py-4 font-semibold text-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                    Claim This Offer
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
 
-        {/* Enhanced Newsletter Signup */}
-        <Card className="bg-gradient-to-r from-red-600 via-red-700 to-black text-white rounded-3xl shadow-2xl overflow-hidden">
-          <CardContent className="p-12 md:p-16 text-center relative">
-            {/* Background Elements */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-8 left-8 w-40 h-40 border border-white/20 rounded-full"></div>
-              <div className="absolute bottom-8 right-8 w-32 h-32 border border-white/20 rounded-full"></div>
-              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 border border-white/10 rounded-full"></div>
+        {/* Newsletter Section */}
+        <div className="bg-stone-900 rounded-3xl p-10 md:p-16 text-center relative overflow-hidden">
+          {/* Decorative Elements */}
+          <div className="absolute -top-16 -left-16 w-48 h-48 border border-white/5 rounded-full" />
+          <div className="absolute -bottom-20 -right-20 w-56 h-56 border border-white/5 rounded-full" />
+
+          <div className="relative z-10 max-w-lg mx-auto">
+            <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-4 py-1.5 text-[11px] font-medium text-white/80 tracking-wider uppercase mb-8">
+              <Mail className="h-3.5 w-3.5" />
+              VIP Newsletter
             </div>
 
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 bg-white/20 rounded-full px-6 py-2 text-sm font-semibold mb-8">
-                <Mail className="h-4 w-4" />
-                VIP Newsletter
-              </div>
+            <h3
+              className="text-3xl md:text-4xl text-white tracking-tight mb-4"
+              style={{ fontFamily: "var(--font-dm-serif), 'DM Serif Display', serif", lineHeight: 1.1 }}
+            >
+              Never Miss a <span className="text-red-400 italic">Deal</span>
+            </h3>
+            <p className="text-stone-400 text-sm leading-relaxed mb-8">
+              Join our VIP list for exclusive offers, new menu drops, and early
+              access to seasonal specials.
+            </p>
 
-              <h3 className="text-3xl md:text-5xl font-black mb-6 leading-tight">
-                Never Miss a <span className="text-red-300">Deal</span>
-              </h3>
-              <p className="text-xl mb-10 text-red-100 max-w-2xl mx-auto leading-relaxed">
-                Join our VIP newsletter and be the first to know about exclusive offers, new menu items, and special
-                events. Plus, get a welcome bonus!
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 max-w-lg mx-auto">
-                <input
-                  type="email"
-                  placeholder="Enter your email address"
-                  className="flex-1 px-6 py-4 rounded-full text-black font-medium text-lg border-0 shadow-lg focus:ring-4 focus:ring-white/20 outline-none"
-                />
-                <Button className="bg-white text-red-600 hover:bg-red-50 px-10 py-4 rounded-full font-bold text-lg shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                  Subscribe Now
-                </Button>
-              </div>
-
-              <p className="text-sm text-red-200 mt-6">🎁 Get 15% off your next order when you subscribe!</p>
+            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <input
+                type="email"
+                placeholder="Your email address"
+                className="flex-1 px-5 py-3.5 rounded-full bg-white/10 border border-white/10 text-white placeholder:text-stone-500 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500/50 transition-all"
+              />
+              <Button className="bg-red-600 hover:bg-red-700 text-white px-7 py-3.5 rounded-full font-semibold text-sm transition-all duration-300">
+                Subscribe
+              </Button>
             </div>
-          </CardContent>
-        </Card>
+
+            <p className="text-[11px] text-stone-500 mt-5">
+              🎁 Get 15% off your next order when you subscribe
+            </p>
+          </div>
+        </div>
       </div>
     </section>
   )

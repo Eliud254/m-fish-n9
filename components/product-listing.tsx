@@ -33,11 +33,11 @@ export function ProductListing() {
             Explore our delicious range of tilapia dishes, prepared fresh with authentic Kenyan flavors
           </p>
         </div>
-        
+
         {/* Top row of category buttons */}
         <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6 mb-10">
           {categories.slice(0, 5).map((category, index) => (
-            <div 
+            <div
               key={index}
               className="bg-white p-3 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-center transform hover:-translate-y-1 cursor-pointer"
             >
@@ -45,11 +45,11 @@ export function ProductListing() {
             </div>
           ))}
         </div>
-        
+
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
           {products.map((product) => (
-            <div 
-              key={product.id} 
+            <div
+              key={product.id}
               className="group bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-1"
             >
               <div className="relative h-44 overflow-hidden">
@@ -76,11 +76,11 @@ export function ProductListing() {
             </div>
           ))}
         </div>
-        
+
         {/* Bottom row of category buttons */}
         <div className="flex flex-wrap items-center justify-center gap-4 md:gap-6 mt-10">
           {categories.slice(5, 10).map((category, index) => (
-            <div 
+            <div
               key={index}
               className="bg-white p-3 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-center transform hover:-translate-y-1 cursor-pointer"
             >
@@ -88,24 +88,26 @@ export function ProductListing() {
             </div>
           ))}
         </div>
-        
+
         {/* Enhanced View All Button */}
         <div className="mt-14 text-center">
           <div className="inline-block relative">
             <div className="absolute -inset-1 bg-gradient-to-r from-red-500 via-red-600 to-red-700 rounded-full blur opacity-70 group-hover:opacity-100 transition duration-1000 animate-pulse-slow"></div>
-            <Link href="/menu">
-              <Button 
-                className="relative bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-full font-bold px-10 py-7 h-auto shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 tracking-wide text-lg flex items-center gap-3"
-              >
-                <Menu className="h-5 w-5" />
-                <span>View Full Menu</span>
-                <ArrowRight className="h-5 w-5 ml-1 animate-bounce-x" />
-              </Button>
-            </Link>
+            <Button
+              onClick={() => {
+                const menuSection = document.getElementById('menu');
+                if (menuSection) menuSection.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="relative bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-full font-bold px-10 py-7 h-auto shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 tracking-wide text-lg flex items-center gap-3"
+            >
+              <Menu className="h-5 w-5" />
+              <span>Explore Featured Menu</span>
+              <ArrowRight className="h-5 w-5 ml-1 animate-bounce-x" />
+            </Button>
           </div>
         </div>
       </div>
-      
+
       <style jsx global>{`
         @keyframes bounce-x {
           0%, 100% {

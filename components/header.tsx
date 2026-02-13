@@ -1,148 +1,146 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Menu, X, User, ShoppingCart, LogOut } from "lucide-react"
+import { Menu, X, User, ShoppingCart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCart } from "./cart-context"
 import { useAuth } from "@/components/auth-context"
 import { useRouter } from "next/navigation"
+import { CartDrawer } from "./cart-drawer"
+import { cn } from "@/lib/utils"
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const { cart } = useCart()
+  const { cart, setIsOpen } = useCart()
   const { user, logout, isAuthenticated } = useAuth()
   const router = useRouter()
-  
-  // Handle scroll event to change header style
+
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 10)
     }
-    
-    window.addEventListener("scroll", handleScroll)
+    window.addEventListener("scroll", handleScroll, { passive: true })
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
-  
+
   const handleCartClick = () => {
-    router.push('/checkout')
+    setIsOpen(true)
   }
 
-  return (
-    <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 bg-white border-b border-gray-100 ${
-        isScrolled ? "shadow-md" : "shadow-sm"
-      }`}
-    >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div className="flex items-center justify-between h-20">
-          {/* Polished Logo - Increased Size */}
-          <Link 
-            href="/" 
-            className="flex items-center group transition-transform duration-300 hover:scale-[1.02]"
-          >
-            <div className="relative">
-              <Image
-                src="/logo.png"
-                alt="M-Fish Logo"
-                width={250}
-                height={110}
-                className="h-[74px] sm:h-[90px] lg:h-[106px] w-auto object-contain transition-all duration-300"
-                priority
-              />
-            </div>
-          </Link>
-          
-          {/* Navigation Links - Desktop */}
-          <nav className="hidden lg:flex items-center gap-6">
-            <Link 
-              href="/menu" 
-              className="text-sm font-semibold text-gray-700 hover:text-red-600 transition-colors duration-200"
-            >
-              OUR MENU
-            </Link>
-            <Link 
-              href="#" 
-              className="text-sm font-semibold text-gray-700 hover:text-red-600 transition-colors duration-200"
-            >
-              COUPON WALLET
-            </Link>
-            <Link 
-              href="#" 
-              className="text-sm font-semibold text-gray-700 hover:text-red-600 transition-colors duration-200"
-            >
-              FIND A M-FISH
-            </Link>
-          </nav>
-          
-          {/* Cart - Polished Styling */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Polished Cart Button */}
-            <Button
-              variant="ghost"
-              size="icon" 
-              onClick={handleCartClick}
-              className="relative group transition-all duration-200 h-9 w-9 hover:bg-red-50 rounded-full"
-              aria-label="View cart"
-            >
-              <ShoppingCart className={`h-4 w-4 transition-all duration-200 ${
-                cart.itemCount > 0 
-                  ? "text-red-600" 
-                  : "text-gray-700"
-              }`} />
-              {cart.itemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-r from-red-500 to-red-600 text-[10px] font-bold text-white shadow-md">
-                  {cart.itemCount > 99 ? '99+' : cart.itemCount}
-                </span>
-              )}
-            </Button>
-            
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden h-9 w-9 transition-all duration-200 text-gray-700 hover:bg-gray-100 rounded-full"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
-              <span className="sr-only">Toggle menu</span>
-            </Button>
-          </div>
-        </div>
-      </div>
+  const navItems = [
+    { label: "OUR MENU", href: "/menu" },
+    { label: "COUPON WALLET", href: "/promos" },
+    { label: "FIND A HUB", href: "/locations" },
+  ]
 
-      {/* Enhanced Mobile Navigation */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-white/98 backdrop-blur-lg border-t border-gray-200 shadow-lg animate-in slide-in-from-top-2 duration-300">
-          <nav className="container mx-auto px-4 py-6 flex flex-col space-y-4">
-            <div className="flex flex-col space-y-3">
-              <Button 
-                variant="outline" 
-                className="w-full justify-center flex items-center group relative overflow-hidden h-11 font-semibold border-2 hover:border-red-500 hover:text-red-600 transition-all duration-300"
-                onClick={() => {
-                  setIsMobileMenuOpen(false)
-                  router.push('/checkout')
-                }}
+  return (
+    <>
+      <header
+        className={cn(
+          "sticky top-0 z-50 w-full bg-white transition-shadow duration-300",
+          isScrolled && "shadow-md"
+        )}
+      >
+        {/* Red accent line at top */}
+        <div className="h-[3px] bg-red-600 w-full" />
+
+        <div className="max-w-[1200px] mx-auto px-4 md:px-6">
+          <div className="flex items-center justify-between h-[70px]">
+            {/* Logo */}
+            <Link href="/" className="shrink-0">
+              <div className="relative w-[160px] h-[160px]">
+                <Image
+                  src="/logo.png"
+                  alt="m-FISH Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+            </Link>
+
+            {/* Desktop Navigation - Center */}
+            <nav className="hidden md:flex items-center gap-8">
+              {navItems.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="text-[13px] font-extrabold tracking-wide text-gray-900 hover:text-red-600 transition-colors uppercase"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+
+            {/* Right: Sign In + Cart */}
+            <div className="flex items-center gap-4">
+              {/* Cart */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleCartClick}
+                className="relative h-10 w-10 rounded-full hover:bg-gray-100"
+                aria-label="View cart"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-red-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <ShoppingCart className="h-5 w-5 text-gray-700 group-hover:text-red-600 transition-colors" />
-                Go to Checkout
+                <ShoppingCart className="h-5 w-5 text-gray-700" />
                 {cart.itemCount > 0 && (
-                  <span className="ml-2 bg-red-600 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
-                    {cart.itemCount > 99 ? '99+' : cart.itemCount}
+                  <span className="absolute -top-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+                    {cart.itemCount}
                   </span>
                 )}
               </Button>
+
+              {/* Sign In */}
+              <Link
+                href="/auth"
+                className="hidden sm:flex items-center gap-2 text-[13px] font-bold text-gray-700 hover:text-red-600 transition-colors"
+              >
+                <User className="h-5 w-5" />
+                <span>Sign In</span>
+              </Link>
+
+              {/* Mobile toggle */}
+              <button
+                className="md:hidden p-2 text-gray-700 hover:text-red-600 transition-colors"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
+                {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
             </div>
-          </nav>
+          </div>
         </div>
-      )}
-    </header>
+
+        {/* Mobile dropdown menu */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-gray-100 bg-white shadow-lg">
+            <div className="px-4 py-3 space-y-1">
+              {navItems.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="block py-3 px-3 text-[14px] font-extrabold text-gray-900 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors uppercase"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <Link
+                href="/auth"
+                className="flex items-center gap-2 py-3 px-3 text-[14px] font-bold text-gray-700 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <User className="h-5 w-5" />
+                Sign In
+              </Link>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <CartDrawer />
+    </>
   )
 }

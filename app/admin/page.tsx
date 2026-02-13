@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { 
-  ShoppingBag, 
-  Users, 
-  Package, 
+import {
+  ShoppingBag,
+  Users,
+  Package,
   TrendingUp,
   DollarSign,
   Clock,
@@ -41,14 +41,14 @@ export default function AdminDashboard() {
         }))
 
         setStats({
-          totalOrders: analytics.orders.total,
-          totalRevenue: analytics.revenue.total,
-          totalCustomers: analytics.customers.total,
-          totalProducts: products.length,
+          totalOrders: analytics?.orders?.total || 0,
+          totalRevenue: analytics?.revenue?.total || 0,
+          totalCustomers: analytics?.customers?.total || 0,
+          totalProducts: products?.length || 0,
           recentOrders,
-          pendingOrders: analytics.orders.pending,
-          completedOrders: analytics.orders.completed,
-          processingOrders: analytics.orders.processing,
+          pendingOrders: analytics?.orders?.pending || 0,
+          completedOrders: analytics?.orders?.completed || 0,
+          processingOrders: analytics?.orders?.processing || 0,
         })
       } catch (error) {
         console.error('Error fetching dashboard data:', error)

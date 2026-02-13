@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { 
+import {
   Search,
   Filter,
   MoreVertical,
@@ -31,7 +31,10 @@ import { ordersApi } from "@/lib/api"
 export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  
+  const [searchQuery, setSearchQuery] = useState("")
+  const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [viewingOrder, setViewingOrder] = useState<string | null>(null)
+
   // Fetch orders from API
   const fetchOrders = async () => {
     try {
@@ -48,19 +51,17 @@ export default function OrdersPage() {
       setLoading(false)
     }
   }
-  
+
   useEffect(() => {
     fetchOrders()
   }, [statusFilter, searchQuery])
-  
+
   // Refresh orders periodically
   useEffect(() => {
     const interval = setInterval(fetchOrders, 5000) // Refresh every 5 seconds
     return () => clearInterval(interval)
   }, [statusFilter, searchQuery])
-  const [searchQuery, setSearchQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState<string>("all")
-  const [viewingOrder, setViewingOrder] = useState<string | null>(null)
+
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-KE", {
@@ -185,95 +186,95 @@ export default function OrdersPage() {
         ) : (
           <>
             {filteredOrders.map((order) => (
-          <Card key={order.id}>
-            <CardContent className="pt-6">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-3">
-                    <h3 className="font-bold text-lg text-gray-900">{order.id}</h3>
-                    {getStatusBadge(order.status)}
-                  </div>
-                  
-                  <div className="space-y-2 text-sm text-gray-600">
-                    <p><span className="font-medium">Customer:</span> {order.customer}</p>
-                    <p><span className="font-medium">Client Number:</span> <span className="font-semibold text-gray-900">{order.phone || "N/A"}</span></p>
-                    <p><span className="font-medium">Email:</span> {order.email || "N/A"}</p>
-                    <p><span className="font-medium">Address:</span> {order.address}</p>
-                    <p><span className="font-medium">Date:</span> {formatDate(order.date)}</p>
-                    {order.paymentMethod && (
-                      <p><span className="font-medium">Payment:</span> <span className="capitalize">{order.paymentMethod}</span></p>
-                    )}
-                  </div>
+              <Card key={order.id}>
+                <CardContent className="pt-6">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-3">
+                        <h3 className="font-bold text-lg text-gray-900">{order.id}</h3>
+                        {getStatusBadge(order.status)}
+                      </div>
 
-                  <div className="mt-4 pt-4 border-t border-gray-200">
-                    <p className="text-sm font-medium text-gray-700 mb-2">Items:</p>
-                    <ul className="space-y-1">
-                      {order.items.map((item, idx) => (
-                        <li key={idx} className="text-sm text-gray-600">
-                          {item.quantity}x {item.name} - {formatCurrency(item.price)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+                      <div className="space-y-2 text-sm text-gray-600">
+                        <p><span className="font-medium">Customer:</span> {order.customer}</p>
+                        <p><span className="font-medium">Client Number:</span> <span className="font-semibold text-gray-900">{order.phone || "N/A"}</span></p>
+                        <p><span className="font-medium">Email:</span> {order.email || "N/A"}</p>
+                        <p><span className="font-medium">Address:</span> {order.address}</p>
+                        <p><span className="font-medium">Date:</span> {formatDate(order.date)}</p>
+                        {order.paymentMethod && (
+                          <p><span className="font-medium">Payment:</span> <span className="capitalize">{order.paymentMethod}</span></p>
+                        )}
+                      </div>
 
-                <div className="flex flex-col items-end gap-4">
-                  <div className="text-right">
-                    <p className="text-sm text-gray-500">Total</p>
-                    <p className="text-2xl font-bold text-gray-900">{formatCurrency(order.total)}</p>
-                  </div>
+                      <div className="mt-4 pt-4 border-t border-gray-200">
+                        <p className="text-sm font-medium text-gray-700 mb-2">Items:</p>
+                        <ul className="space-y-1">
+                          {order.items.map((item, idx) => (
+                            <li key={idx} className="text-sm text-gray-600">
+                              {item.quantity}x {item.name} - {formatCurrency(item.price)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
 
-                  <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => setViewingOrder(order.id)}
-                    >
-                      <Eye className="h-4 w-4 mr-2" />
-                      View
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm">
-                          <MoreVertical className="h-4 w-4" />
+                    <div className="flex flex-col items-end gap-4">
+                      <div className="text-right">
+                        <p className="text-sm text-gray-500">Total</p>
+                        <p className="text-2xl font-bold text-gray-900">{formatCurrency(order.total)}</p>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setViewingOrder(order.id)}
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View
                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => updateOrderStatus(order.id, "processing")}
-                          disabled={order.status === "processing" || order.status === "completed"}
-                        >
-                          Mark as Processing
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => updateOrderStatus(order.id, "completed")}
-                          disabled={order.status === "completed"}
-                        >
-                          Mark as Completed
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => updateOrderStatus(order.id, "cancelled")}
-                          disabled={order.status === "cancelled" || order.status === "completed"}
-                          className="text-red-600"
-                        >
-                          Cancel Order
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" size="sm">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => updateOrderStatus(order.id, "processing")}
+                              disabled={order.status === "processing" || order.status === "completed"}
+                            >
+                              Mark as Processing
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => updateOrderStatus(order.id, "completed")}
+                              disabled={order.status === "completed"}
+                            >
+                              Mark as Completed
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => updateOrderStatus(order.id, "cancelled")}
+                              disabled={order.status === "cancelled" || order.status === "completed"}
+                              className="text-red-600"
+                            >
+                              Cancel Order
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))}
 
-          {filteredOrders.length === 0 && !loading && (
-            <Card>
-              <CardContent className="pt-4 text-center py-8">
-                <p className="text-sm text-gray-500">No orders found matching your criteria.</p>
-              </CardContent>
-            </Card>
-          )}
+            {filteredOrders.length === 0 && !loading && (
+              <Card>
+                <CardContent className="pt-4 text-center py-8">
+                  <p className="text-sm text-gray-500">No orders found matching your criteria.</p>
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </div>
@@ -282,7 +283,7 @@ export default function OrdersPage() {
       {viewingOrder && (() => {
         const order = orders.find(o => o.id === viewingOrder)
         if (!order) return null
-        
+
         return (
           <Dialog open={!!viewingOrder} onOpenChange={() => setViewingOrder(null)}>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
