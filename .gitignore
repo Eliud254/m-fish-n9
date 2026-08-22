@@ -38,13 +38,18 @@ next-env.d.ts
 # data directory (JSON database files)
 /data
 
-# Django backend
-backend/db.sqlite3
-backend/__pycache__/
-backend/*/__pycache__/
-backend/*/*/__pycache__/
-backend/*.py[cod]
-backend/*$py.class
-backend/.env
-backend/venv/
-backend/env/
+# Django backend (services/api)
+services/api/db.sqlite3
+services/api/__pycache__/
+services/api/*/__pycache__/
+services/api/*/*/__pycache__/
+services/api/*.py[cod]
+services/api/*$py.class
+services/api/.env
+services/api/venv/
+services/api/env/
+services/api/staticfiles/
+
+# Node modules (monorepo)
+**/node_modules
+**/.next

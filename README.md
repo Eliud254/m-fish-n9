@@ -1,30 +1,83 @@
-# Mfish website design
+# M-Fish Platform
 
-*Automatically synced with your [v0.dev](https://v0.dev) deployments*
+A vertically integrated fish-food ordering and delivery platform built for the Kenyan market.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/eliuds-projects-fe393cd9/v0-mfish-website-design)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.dev-black?style=for-the-badge)](https://v0.dev/chat/projects/EILsjCDqYkW)
+Unlike third-party delivery aggregators, M-Fish **owns and operates** its own kitchens, giving full control over food quality, preparation, and delivery.
 
-## Overview
+---
 
-This repository will stay in sync with your deployed chats on [v0.dev](https://v0.dev).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.dev](https://v0.dev).
+## Applications
 
-## Deployment
+| App | Port | Description |
+|-----|------|-------------|
+| `apps/admin-web` | 3000 | HQ admin dashboard |
+| `apps/customer-web` | 3001 | Customer ordering app |
+| `apps/kitchen-web` | 3002 | Kitchen order management |
+| `apps/rider-pwa` | 3003 | Rider delivery PWA |
 
-Your project is live at:
+## Backend
 
-**[https://vercel.com/eliuds-projects-fe393cd9/v0-mfish-website-design](https://vercel.com/eliuds-projects-fe393cd9/v0-mfish-website-design)**
+- **Location**: `services/api/`
+- **Framework**: Django 5 + Django REST Framework
+- **Database**: SQLite (dev) / PostgreSQL (production)
+- **Payment**: M-Pesa (Daraja API)
 
-## Build your app
+## Shared Packages
 
-Continue building your app on:
+| Package | Description |
+|---------|-------------|
+| `packages/ui` | Shared React UI components (Radix UI + Tailwind) |
+| `packages/types` | Shared TypeScript domain types and enums |
+| `packages/config` | Shared ESLint and build configurations |
 
-**[https://v0.dev/chat/projects/EILsjCDqYkW](https://v0.dev/chat/projects/EILsjCDqYkW)**
+---
 
-## How It Works
+## Local Development
 
-1. Create and modify your project using [v0.dev](https://v0.dev)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+### Prerequisites
+- Node.js 20+
+- PNPM 10+
+- Python 3.11+
+
+### Start all frontends
+
+```bash
+# From monorepo root
+npm run dev
+```
+
+### Start the Django API
+
+```bash
+cd services/api
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+### Environment setup
+
+```bash
+cp .env.example .env
+# Fill in the required values
+```
+
+---
+
+## Port Map
+
+```
+http://localhost:3000  → Admin Dashboard
+http://localhost:3001  → Customer App
+http://localhost:3002  → Kitchen App
+http://localhost:3003  → Rider PWA
+http://localhost:8000  → Django API
+```
+
+---
+
+## Architecture Docs
+
+- [System Design](docs/architecture/system-design.md)
+- [Order Flow](docs/architecture/order-flow.md)
+- [AWS Architecture](docs/architecture/aws-architecture.md)
