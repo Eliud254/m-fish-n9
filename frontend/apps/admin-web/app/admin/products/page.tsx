@@ -1,0 +1,565 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { productsApi } from "@/lib/api"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Search, Plus, Edit, Trash2, Package } from "lucide-react"
+import Image from "next/image"
+import { getImageUrl as getImageUrlUtil } from "@/lib/utils"
+
+export default function ProductsPage() {
+  const [products, setProducts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Ensure products is always an array
+  const safeProducts = Array.isArray(products) ? products : []
+  const [searchQuery, setSearchQuery] = useState("")
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<string | null>(null)
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    price: "",
+    image: "",
+    category: "",
+    stock: "",
+    popular: false,
+  })
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+
+  // Fetch products from API with real-time polling
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        const fetchedProducts = await productsApi.getAll()
+        // Ensure we always set an array
+        setProducts(Array.isArray(fetchedProducts) ? fetchedProducts : [])
+      } catch (error: any) {
+        console.error('Error fetching products:', error)
+        setError(error.message || 'Failed to fetch products. Please check if the Django backend is running.')
+        setProducts([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    // Initial fetch
+    fetchProducts()
+
+    // Poll every 10 seconds for real-time updates
+    const interval = setInterval(fetchProducts, 10000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency: "KES",
+      minimumFractionDigits: 0,
+    }).format(amount)
+  }
+
+  const formatCategory = (category: string) => {
+    return category
+      .split('-')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ')
+  }
+
+  const filteredProducts = safeProducts.filter(product =>
+    product && product.name && product.description &&
+    (product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  )
+
+  const categories = [
+    { value: "fried-fish", label: "Fried Fish" },
+    { value: "fried-omena", label: "Fried Omena" },
+    { value: "fresh-omena", label: "Fresh Omena" },
+    { value: "fried-fillet", label: "Fried Fillet" },
+  ]
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {}
+
+    if (!formData.name.trim()) {
+      newErrors.name = "Product name is required"
+    }
+
+    if (!formData.description.trim()) {
+      newErrors.description = "Description is required"
+    }
+
+    if (!formData.price || parseFloat(formData.price) <= 0) {
+      newErrors.price = "Valid price is required"
+    }
+
+    if (!formData.category) {
+      newErrors.category = "Category is required"
+    }
+
+    if (!formData.stock || parseInt(formData.stock) < 0) {
+      newErrors.stock = "Valid stock quantity is required"
+    }
+
+    // Only require image file for new products (not when editing)
+    if (!editingProduct && !imageFile) {
+      newErrors.image = "Product image is required"
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!validateForm()) {
+      return
+    }
+
+    setSaving(true)
+    try {
+      // Require image file for new products
+      if (!editingProduct && !imageFile) {
+        setErrors({ image: "Product image is required" })
+        setSaving(false)
+        return
+      }
+
+      const productData = {
+        name: formData.name.trim(),
+        description: formData.description.trim(),
+        price: parseFloat(formData.price),
+        image: editingProduct && !imageFile ? formData.image : '', // Keep existing image if editing without new upload
+        category: formData.category,
+        popular: formData.popular,
+        stock: parseInt(formData.stock),
+      }
+
+      if (editingProduct) {
+        // Update existing product
+        const updatedProduct = await productsApi.update(editingProduct, productData, imageFile || undefined)
+        setProducts(safeProducts.map(product =>
+          product.id === editingProduct ? updatedProduct : product
+        ))
+        setEditingProduct(null)
+      } else {
+        // Add new product
+        const newProduct = await productsApi.create(productData, imageFile || undefined)
+        setProducts([...safeProducts, newProduct])
+      }
+
+      // Reset form
+      setFormData({
+        name: "",
+        description: "",
+        price: "",
+        image: "",
+        category: "",
+        stock: "",
+        popular: false,
+      })
+      setImageFile(null)
+      setImagePreview(null)
+      setErrors({})
+      setIsDialogOpen(false)
+    } catch (error: any) {
+      console.error('Error saving product:', error)
+      const errorMessage = error.message || 'Failed to save product. Please try again.'
+      alert(errorMessage)
+      setSaving(false)
+      // Don't close dialog on error so user can retry
+    }
+  }
+
+  const handleEdit = (productId: string) => {
+    const product = products.find(p => p.id === productId)
+    if (product) {
+      setEditingProduct(productId)
+      setFormData({
+        name: product.name,
+        description: product.description,
+        price: product.price.toString(),
+        image: product.image,
+        category: product.category,
+        stock: product.stock.toString(),
+        popular: product.popular,
+      })
+      setImageFile(null)
+      // Show existing product image as preview
+      setImagePreview(product.image ? getImageUrlUtil(product.image) : null)
+      setIsDialogOpen(true)
+    }
+  }
+
+  const handleDelete = async (productId: string) => {
+    if (confirm("Are you sure you want to delete this product?")) {
+      try {
+        await productsApi.delete(productId)
+        setProducts(safeProducts.filter(p => p.id !== productId))
+      } catch (error) {
+        console.error('Error deleting product:', error)
+        alert('Failed to delete product. Please try again.')
+      }
+    }
+  }
+
+  const handleCancel = () => {
+    setIsDialogOpen(false)
+    setEditingProduct(null)
+    setFormData({
+      name: "",
+      description: "",
+      price: "",
+      image: "",
+      category: "",
+      stock: "",
+      popular: false,
+    })
+    setImageFile(null)
+    setImagePreview(null)
+    setErrors({})
+  }
+
+  const handleInputChange = (field: string, value: string | boolean) => {
+    setFormData(prev => ({ ...prev, [field]: value }))
+    // Clear error when user starts typing
+    if (errors[field]) {
+      setErrors(prev => {
+        const newErrors = { ...prev }
+        delete newErrors[field]
+        return newErrors
+      })
+    }
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      setImageFile(file)
+      // Create preview
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Products</h1>
+          <p className="text-sm text-gray-600 mt-0.5">Manage your product catalog</p>
+        </div>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-red-600 hover:bg-red-700">
+              <Plus className="h-3.5 w-3.5 mr-2" />
+              Add Product
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
+              <DialogDescription>
+                {editingProduct
+                  ? "Update the product details below"
+                  : "Fill in the details to add a new product to your catalog"
+                }
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Product Name */}
+                <div className="space-y-2">
+                  <Label htmlFor="name">Product Name *</Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange("name", e.target.value)}
+                    placeholder="e.g., Classic Fried Fish"
+                    className={errors.name ? "border-red-500" : ""}
+                  />
+                  {errors.name && (
+                    <p className="text-xs text-red-500">{errors.name}</p>
+                  )}
+                </div>
+
+                {/* Category */}
+                <div className="space-y-2">
+                  <Label htmlFor="category">Category *</Label>
+                  <Select
+                    value={formData.category}
+                    onValueChange={(value) => handleInputChange("category", value)}
+                  >
+                    <SelectTrigger className={errors.category ? "border-red-500" : ""}>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.value} value={cat.value}>
+                          {cat.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.category && (
+                    <p className="text-xs text-red-500">{errors.category}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="space-y-2">
+                <Label htmlFor="description">Description *</Label>
+                <textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => handleInputChange("description", e.target.value)}
+                  placeholder="Describe your product..."
+                  rows={3}
+                  className={`w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 ${errors.description ? "border-red-500" : ""
+                    }`}
+                />
+                {errors.description && (
+                  <p className="text-xs text-red-500">{errors.description}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Price */}
+                <div className="space-y-2">
+                  <Label htmlFor="price">Price (KES) *</Label>
+                  <Input
+                    id="price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={formData.price}
+                    onChange={(e) => handleInputChange("price", e.target.value)}
+                    placeholder="850"
+                    className={errors.price ? "border-red-500" : ""}
+                  />
+                  {errors.price && (
+                    <p className="text-xs text-red-500">{errors.price}</p>
+                  )}
+                </div>
+
+                {/* Stock */}
+                <div className="space-y-2">
+                  <Label htmlFor="stock">Stock Quantity *</Label>
+                  <Input
+                    id="stock"
+                    type="number"
+                    min="0"
+                    value={formData.stock}
+                    onChange={(e) => handleInputChange("stock", e.target.value)}
+                    placeholder="50"
+                    className={errors.stock ? "border-red-500" : ""}
+                  />
+                  {errors.stock && (
+                    <p className="text-xs text-red-500">{errors.stock}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Image Upload */}
+              <div className="space-y-2">
+                <Label htmlFor="image_file">Product Image *</Label>
+                <div className="space-y-3">
+                  {/* File Upload */}
+                  <div>
+                    <Input
+                      id="image_file"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className={`cursor-pointer ${errors.image ? "border-red-500" : ""}`}
+                      required={!editingProduct}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {editingProduct
+                        ? "Upload a new image to replace the current one (optional)"
+                        : "Upload a product image (JPG, PNG, or other image format) *"}
+                    </p>
+                    {errors.image && (
+                      <p className="text-xs text-red-500 mt-1">{errors.image}</p>
+                    )}
+                  </div>
+
+                  {/* Image Preview */}
+                  {imagePreview && (
+                    <div className="relative w-full h-48 rounded-md border border-gray-200 overflow-hidden">
+                      <Image
+                        src={imagePreview.startsWith('data:') || imagePreview.startsWith('http')
+                          ? imagePreview
+                          : getImageUrlUtil(imagePreview)}
+                        alt="Preview"
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Popular Checkbox */}
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="popular"
+                  checked={formData.popular}
+                  onChange={(e) => handleInputChange("popular", e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                />
+                <Label htmlFor="popular" className="text-sm font-normal cursor-pointer">
+                  Mark as Popular Product
+                </Label>
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex justify-end gap-3 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCancel}
+                  disabled={saving}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-red-600 hover:bg-red-700"
+                  disabled={saving}
+                >
+                  {saving ? 'Saving...' : editingProduct ? 'Update Product' : 'Add Product'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card>
+        <CardContent className="pt-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Input
+              placeholder="Search products..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {loading ? (
+        <div className="text-center py-12">
+          <div className="animate-pulse text-gray-500">Loading products...</div>
+        </div>
+      ) : error ? (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center py-8">
+              <div className="text-red-600 font-semibold mb-2">Connection Error</div>
+              <p className="text-sm text-gray-600 mb-4">{error}</p>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-left max-w-2xl mx-auto">
+                <p className="text-sm font-semibold text-yellow-800 mb-2">To fix this:</p>
+                <ol className="text-xs text-yellow-700 list-decimal list-inside space-y-1">
+                  <li>Open a terminal and navigate to the <code className="bg-yellow-100 px-1 rounded">backend</code> folder</li>
+                  <li>Run: <code className="bg-yellow-100 px-1 rounded">python manage.py migrate</code> (if you haven't already)</li>
+                  <li>Run: <code className="bg-yellow-100 px-1 rounded">python manage.py runserver</code></li>
+                  <li>Make sure the server is running on <code className="bg-yellow-100 px-1 rounded">http://localhost:8000</code></li>
+                </ol>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {filteredProducts.map((product) => (
+            <Card key={product.id} className="overflow-hidden">
+              <div className="relative h-40 w-full">
+                <Image
+                  src={getImageUrlUtil(product.image)}
+                  alt={product.name}
+                  fill
+                  className="object-cover"
+                  onError={(e) => {
+                    // Hide image if it fails to load
+                    const target = e.target as HTMLImageElement
+                    target.style.display = 'none'
+                  }}
+                />
+              </div>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">{product.name}</CardTitle>
+                <CardDescription className="text-xs line-clamp-2">{product.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-lg font-bold text-gray-900">{formatCurrency(product.price)}</span>
+                    <span className="text-xs text-gray-500">{formatCategory(product.category)}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Package className="h-3.5 w-3.5 text-gray-400" />
+                    <span>Stock: {product.stock}</span>
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 text-xs h-8"
+                      onClick={() => handleEdit(product.id)}
+                    >
+                      <Edit className="h-3 w-3 mr-1.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-red-600 h-8 px-2"
+                      onClick={() => handleDelete(product.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

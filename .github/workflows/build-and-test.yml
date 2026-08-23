@@ -1,0 +1,52 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r backend/requirements.txt
+        pip install pytest pytest-django
+    - name: Run Tests
+      run: |
+        cd backend
+        pytest
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Use Node.js 18.x
+      uses: actions/setup-node@v3
+      with:
+        node-version: 18.x
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json || frontend/yarn.lock || frontend/pnpm-lock.yaml
+    - name: Install pnpm
+      run: npm install -g pnpm
+    - name: Install dependencies
+      run: |
+        cd frontend
+        pnpm install --frozen-lockfile
+    - name: Build Admin Web
+      run: |
+        cd frontend/apps/admin-web
+        pnpm build
+    - name: Build Customer Web
+      run: |
+        cd frontend/apps/customer-web
+        pnpm build
+    # Add other apps as needed
