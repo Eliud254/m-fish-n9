@@ -10,11 +10,14 @@ import os
 import uuid
 from api.models import (
     Product, Order, Customer, UserProfile, Kitchen, KitchenStaff,
-    Rider, RiderLocation, Delivery, DeliveryZone, InventoryItem, InventoryTransaction, AuditLog
+    Rider, RiderLocation, Delivery, DeliveryZone, InventoryItem, InventoryTransaction, AuditLog,
+    Promotion, RiderPayout, PaymentTransaction, LoyaltyAccount, SupportTicket
 )
 from api.serializers import (
     ProductSerializer, OrderSerializer, CustomerSerializer,
-    KitchenSerializer, RiderSerializer, RiderLocationSerializer, DeliverySerializer
+    KitchenSerializer, RiderSerializer, RiderLocationSerializer, DeliverySerializer,
+    PromotionSerializer, RiderPayoutSerializer, PaymentTransactionSerializer, AuditLogSerializer,
+    LoyaltyAccountSerializer, SupportTicketSerializer
 )
 from api.permissions import IsAdmin, IsAdminOrReadOnly, IsKitchenStaff, IsRider
 
@@ -213,4 +216,74 @@ class CustomerViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
         return queryset
+
+
+class PromotionViewSet(viewsets.ModelViewSet):
+    queryset = Promotion.objects.all()
+    serializer_class = PromotionSerializer
+    permission_classes = [AllowAny]
+
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    def validate_code(self, request):
+        code = request.data.get('code', '').strip().upper()
+        order_amount = float(request.data.get('order_amount', 0))
+
+        try:
+            promo = Promotion.objects.get(code__iexact=code, is_active=True)
+            if promo.min_order_amount and order_amount < float(promo.min_order_amount):
+                return Response(
+                    {'valid': False, 'message': f'Minimum order amount of KES {promo.min_order_amount} required.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            discount = 0.0
+            if promo.discount_percent:
+                discount = (float(promo.discount_percent) / 100.0) * order_amount
+            elif promo.discount_amount:
+                discount = float(promo.discount_amount)
+
+            return Response({
+                'valid': True,
+                'code': promo.code,
+                'discount_amount': round(discount, 2),
+                'message': f'Promo code {promo.code} applied successfully!'
+            })
+        except Promotion.DoesNotExist:
+            return Response(
+                {'valid': False, 'message': 'Invalid or expired promotional code.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class RiderPayoutViewSet(viewsets.ModelViewSet):
+    queryset = RiderPayout.objects.all()
+    serializer_class = RiderPayoutSerializer
+    permission_classes = [AllowAny]
+
+
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = AuditLog.objects.all()
+    serializer_class = AuditLogSerializer
+    permission_classes = [AllowAny]
+
+
+class PaymentTransactionViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = PaymentTransaction.objects.all()
+    serializer_class = PaymentTransactionSerializer
+    permission_classes = [AllowAny]
+
+
+class LoyaltyAccountViewSet(viewsets.ModelViewSet):
+    queryset = LoyaltyAccount.objects.all()
+    serializer_class = LoyaltyAccountSerializer
+    permission_classes = [AllowAny]
+    lookup_field = 'customer_phone'
+
+
+class SupportTicketViewSet(viewsets.ModelViewSet):
+    queryset = SupportTicket.objects.all()
+    serializer_class = SupportTicketSerializer
+    permission_classes = [AllowAny]
+
+
 

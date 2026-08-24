@@ -51,7 +51,11 @@ Create a management command or use Django admin to add initial products:
 ### 6. Run Development Server
 
 ```bash
-python manage.py runserver
+# Windows (PowerShell / CMD)
+.\venv\Scripts\python manage.py runserver
+
+# Linux / Mac
+./venv/bin/python manage.py runserver
 ```
 
 The API will be available at `http://localhost:8000/api/`

@@ -2,13 +2,15 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { UtensilsCrossed, Clock, CheckCircle2, Flame, RefreshCw, AlertTriangle, CookingPot, LogOut } from "lucide-react"
-import { ordersApi, kitchenApi } from "@/lib/api"
+import { ordersApi, kitchenApi, productsApi } from "@/lib/api"
 
 export default function KitchenDashboardPage() {
   const [orders, setOrders] = useState<any[]>([])
+  const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [actioningId, setActioningId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'queue' | 'menu'>('queue')
 
   const fetchKitchenQueue = useCallback(async () => {
     setLoading(true)
@@ -20,12 +22,29 @@ export default function KitchenDashboardPage() {
         const all = await ordersApi.getAll()
         setOrders(all || [])
       }
+      const prods = await productsApi.getAll().catch(() => [])
+      setProducts(prods || [])
     } catch (err) {
       console.error("Error fetching kitchen queue:", err)
     } finally {
       setLoading(false)
     }
   }, [])
+
+  const handleToggleStock = async (product: any) => {
+    const newStock = product.stock > 0 ? 0 : 50
+    try {
+      await productsApi.update(product.id, {
+        ...product,
+        stock: newStock,
+      })
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, stock: newStock } : p))
+      setMessage(`Updated ${product.name} status to ${newStock > 0 ? 'AVAILABLE' : 'OUT OF STOCK'}`)
+    } catch (err: any) {
+      console.error("Error updating stock:", err)
+      setMessage(`Failed to update ${product.name} stock: ${err.message}`)
+    }
+  }
 
   useEffect(() => {
     fetchKitchenQueue()
@@ -81,8 +100,9 @@ export default function KitchenDashboardPage() {
             </button>
             <button
               onClick={() => {
-                localStorage.clear()
-                window.location.href = "http://localhost:3000/admin/login"
+                localStorage.removeItem("staffToken")
+                localStorage.removeItem("mfish-user")
+                window.location.href = "http://localhost:3001/"
               }}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 text-xs font-black transition-colors"
             >
@@ -143,17 +163,88 @@ export default function KitchenDashboardPage() {
           </div>
         </div>
 
-        {/* Kitchen Orders Grid */}
-        <div className="space-y-4">
-          <h2 className="text-xs font-black uppercase tracking-wider text-gray-700">Live Kitchen Preparation Queue ({orders.length})</h2>
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-2 border-b border-gray-200 pb-2">
+          <button
+            onClick={() => setActiveTab('queue')}
+            className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+              activeTab === 'queue'
+                ? 'bg-red-600 text-white shadow-md shadow-red-200'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            Live Prep Queue ({orders.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('menu')}
+            className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+              activeTab === 'menu'
+                ? 'bg-red-600 text-white shadow-md shadow-red-200'
+                : 'bg-white text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            Menu Item Availability ({products.filter(p => p.stock <= 0).length} Out of Stock)
+          </button>
+        </div>
 
-          {orders.length === 0 ? (
-            <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center text-gray-400 shadow-sm">
-              <UtensilsCrossed className="h-10 w-10 mx-auto mb-2 text-gray-300" />
-              <p className="text-sm font-bold text-gray-700">Kitchen queue is empty.</p>
-              <p className="text-xs text-gray-400 mt-1">New customer orders will appear here automatically.</p>
+        {activeTab === 'menu' ? (
+          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-black text-base text-gray-900">Kitchen Item Availability Control</h3>
+                <p className="text-xs text-gray-500">Toggle items Out of Stock to instantly prevent customer orders on Customer Web</p>
+              </div>
             </div>
-          ) : (
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+              {products.map((product) => {
+                const isAvailable = product.stock > 0
+                return (
+                  <div
+                    key={product.id}
+                    className={`p-4 rounded-2xl border flex items-center justify-between transition-all ${
+                      isAvailable ? 'bg-white border-gray-100' : 'bg-red-50/50 border-red-200'
+                    }`}
+                  >
+                    <div>
+                      <h4 className="font-bold text-xs text-gray-900">{product.name}</h4>
+                      <p className="text-[10px] text-gray-400 font-semibold uppercase">{product.category}</p>
+                      <span
+                        className={`inline-block mt-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                          isAvailable ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {isAvailable ? `In Stock (${product.stock})` : 'OUT OF STOCK'}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => handleToggleStock(product)}
+                      className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors shadow-2xs ${
+                        isAvailable
+                          ? 'bg-red-50 text-red-600 hover:bg-red-600 hover:text-white border border-red-200'
+                          : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      }`}
+                    >
+                      {isAvailable ? 'Mark Out of Stock' : 'Mark In Stock'}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ) : (
+          /* Kitchen Orders Grid */
+          <div className="space-y-4">
+            <h2 className="text-xs font-black uppercase tracking-wider text-gray-700">Live Kitchen Preparation Queue ({orders.length})</h2>
+
+            {orders.length === 0 ? (
+              <div className="bg-white border border-dashed border-gray-200 rounded-3xl p-12 text-center text-gray-400 shadow-sm">
+                <UtensilsCrossed className="h-10 w-10 mx-auto mb-2 text-gray-300" />
+                <p className="text-sm font-bold text-gray-700">Kitchen queue is empty.</p>
+                <p className="text-xs text-gray-400 mt-1">New customer orders will appear here automatically.</p>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {orders.map((order) => {
                 const isPending = order.status === 'pending'
@@ -229,6 +320,7 @@ export default function KitchenDashboardPage() {
             </div>
           )}
         </div>
+        )}
       </main>
     </div>
   )

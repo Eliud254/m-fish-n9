@@ -96,9 +96,16 @@ export function Header() {
                         <p className="text-xs font-black text-gray-900 truncate">{user.name}</p>
                         <p className="text-[11px] text-gray-400 truncate">{user.email}</p>
                       </div>
+                      <Link
+                        href="/account"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="block px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        Account & Orders
+                      </Link>
                       <button
                         onClick={() => { logout(); setUserMenuOpen(false) }}
-                        className="w-full text-left px-4 py-2 text-sm font-bold text-red-500 hover:bg-red-50 transition-colors"
+                        className="w-full text-left px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-50 transition-colors border-t border-gray-100"
                       >
                         Sign Out
                       </button>

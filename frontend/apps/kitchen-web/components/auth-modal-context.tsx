@@ -51,6 +51,8 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     setUser(null)
     localStorage.removeItem("mfish-user")
+    localStorage.removeItem("staffToken")
+    window.location.href = "/"
   }
 
   const openModal = (initialView: AuthView = "signin") => {

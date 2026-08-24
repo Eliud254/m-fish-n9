@@ -180,6 +180,31 @@ class Order(models.Model):
         except Exception:
             pass
 
+        try:
+            from api.services import send_order_sms_notification, auto_assign_nearest_rider
+            if new_status in {self.STATUS_CONFIRMED, self.STATUS_OUT_FOR_DELIVERY, self.STATUS_DELIVERED}:
+                event_type = 'CONFIRMED' if new_status == self.STATUS_CONFIRMED else ('OUT_FOR_DELIVERY' if new_status == self.STATUS_OUT_FOR_DELIVERY else 'DELIVERED')
+                send_order_sms_notification(self, event_type)
+
+            # Automated Dispatch Engine
+            if new_status == self.STATUS_READY_FOR_PICKUP and not self.assigned_rider:
+                auto_assign_nearest_rider(self)
+
+            # Loyalty Points Accrual
+            if new_status in {self.STATUS_DELIVERED, self.STATUS_COMPLETED} and self.phone:
+                pts = max(1, int(float(self.total or 0) / 100))
+                from api.models import LoyaltyAccount
+                loyalty, _ = LoyaltyAccount.objects.get_or_create(customer_phone=self.phone, defaults={'customer_name': self.customer})
+                loyalty.points_balance += pts
+                loyalty.total_points_earned += pts
+                if loyalty.total_points_earned >= 1000:
+                    loyalty.tier = 'Platinum'
+                elif loyalty.total_points_earned >= 300:
+                    loyalty.tier = 'Gold'
+                loyalty.save()
+        except Exception:
+            pass
+
         return self
 
     class Meta:
@@ -187,8 +212,11 @@ class Order(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.id:
-            import time
-            self.id = f"ORD-{int(time.time() * 1000) % 1000000:06d}"
+            from django.utils import timezone
+            import random
+            today_str = timezone.now().strftime('%Y%m%d')
+            rand_seq = random.randint(10000, 99999)
+            self.id = f"MF-{today_str}-{rand_seq}"
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -498,4 +526,100 @@ class AuditLog(models.Model):
     def delete(self, *args, **kwargs):
         """Prevent deletion — audit logs are immutable."""
         raise ValueError("AuditLog records are immutable and cannot be deleted.")
+
+
+class Promotion(models.Model):
+    """Discount codes and promotional offers."""
+    code = models.CharField(max_length=50, unique=True)
+    description = models.TextField(blank=True)
+    discount_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    discount_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    min_order_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    is_active = models.BooleanField(default=True)
+    valid_from = models.DateTimeField(auto_now_add=True)
+    valid_until = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Promo {self.code} ({self.discount_percent or self.discount_amount})"
+
+
+class RiderPayout(models.Model):
+    """Ledger tracking rider earnings and weekly payouts."""
+    rider_name = models.CharField(max_length=200)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    period_start = models.DateField(auto_now_add=True)
+    period_end = models.DateField(auto_now_add=True)
+    is_paid = models.BooleanField(default=False)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    mpesa_reference = models.CharField(max_length=100, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Payout for {self.rider_name}: KES {self.amount}"
+
+
+class LoyaltyAccount(models.Model):
+    """Customer loyalty points account."""
+    customer_phone = models.CharField(max_length=20, unique=True)
+    customer_name = models.CharField(max_length=200, blank=True)
+    points_balance = models.IntegerField(default=0)
+    total_points_earned = models.IntegerField(default=0)
+    tier = models.CharField(max_length=20, default='Silver')  # Silver, Gold, Platinum
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-points_balance']
+
+    def __str__(self):
+        return f"Loyalty {self.customer_phone}: {self.points_balance} pts ({self.tier})"
+
+
+class SupportTicket(models.Model):
+    """Customer support tickets linked to orders."""
+    CATEGORY_CHOICES = [
+        ('missing_item', 'Missing Item'),
+        ('late_delivery', 'Late Delivery'),
+        ('payment_issue', 'Payment Issue'),
+        ('quality', 'Food Quality'),
+        ('general', 'General Query'),
+    ]
+    STATUS_CHOICES = [
+        ('open', 'Open'),
+        ('in_progress', 'In Progress'),
+        ('resolved', 'Resolved'),
+    ]
+
+    id = models.CharField(max_length=50, primary_key=True)
+    customer_name = models.CharField(max_length=200)
+    customer_phone = models.CharField(max_length=20)
+    order_id = models.CharField(max_length=50, blank=True, null=True)
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default='general')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='open')
+    subject = models.CharField(max_length=200)
+    description = models.TextField()
+    resolution_notes = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        if not self.id:
+            import time
+            self.id = f"TKT-{int(time.time() * 1000) % 1000000:06d}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Ticket {self.id} [{self.status}]: {self.subject}"
+
+
 

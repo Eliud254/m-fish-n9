@@ -3,7 +3,7 @@ from ..models import (
     Product, Order, Customer, PaymentTransaction,
     Kitchen, KitchenStaff, Rider, RiderLocation,
     Delivery, DeliveryZone, InventoryItem, InventoryTransaction,
-    AuditLog, UserProfile,
+    AuditLog, UserProfile, Promotion, RiderPayout, LoyaltyAccount, SupportTicket,
 )
 
 
@@ -123,4 +123,36 @@ class AuditLogSerializer(serializers.ModelSerializer):
 
     def get_actor_email(self, obj):
         return obj.actor.email if obj.actor else 'system'
+
+class PromotionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Promotion
+        fields = '__all__'
+        read_only_fields = ('created_at',)
+
+class RiderPayoutSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RiderPayout
+        fields = '__all__'
+        read_only_fields = ('created_at',)
+
+class PaymentTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PaymentTransaction
+        fields = '__all__'
+        read_only_fields = ('created_at', 'updated_at')
+
+class LoyaltyAccountSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LoyaltyAccount
+        fields = '__all__'
+        read_only_fields = ('created_at', 'updated_at')
+
+class SupportTicketSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SupportTicket
+        fields = '__all__'
+        read_only_fields = ('id', 'created_at', 'updated_at')
+
+
 

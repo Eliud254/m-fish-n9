@@ -33,15 +33,18 @@ export default function CustomersPage() {
   }, [searchQuery])
 
   const formatCurrency = (amount: number) => {
+    const num = Number(amount) || 0
     return new Intl.NumberFormat("en-KE", {
       style: "currency",
       currency: "KES",
       minimumFractionDigits: 0,
-    }).format(amount)
+    }).format(num)
   }
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "N/A"
     const date = new Date(dateString)
+    if (isNaN(date.getTime())) return "N/A"
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
       day: "numeric",
@@ -89,15 +92,15 @@ export default function CustomersPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-xs text-gray-600">
                     <Mail className="h-3.5 w-3.5 text-gray-400" />
-                    <span>{customer.email}</span>
+                    <span>{customer.email || 'No email'}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-gray-600">
                     <Phone className="h-3.5 w-3.5 text-gray-400" />
-                    <span>{customer.phone}</span>
+                    <span>{customer.phone || 'No phone'}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-gray-600">
                     <MapPin className="h-3.5 w-3.5 text-gray-400" />
-                    <span>{customer.address}</span>
+                    <span>{customer.address || 'No address'}</span>
                   </div>
                   <div className="pt-2 border-t border-gray-200 grid grid-cols-2 gap-3">
                     <div>
@@ -105,18 +108,18 @@ export default function CustomersPage() {
                         <ShoppingBag className="h-3.5 w-3.5" />
                         <span>Total Orders</span>
                       </div>
-                      <p className="text-base font-bold text-gray-900">{customer.totalOrders}</p>
+                      <p className="text-base font-bold text-gray-900">{customer.totalOrders ?? customer.total_orders ?? 0}</p>
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5 text-xs text-gray-500 mb-0.5">
                         <DollarSign className="h-3.5 w-3.5" />
                         <span>Total Spent</span>
                       </div>
-                      <p className="text-base font-bold text-gray-900">{formatCurrency(customer.totalSpent)}</p>
+                      <p className="text-base font-bold text-gray-900">{formatCurrency(customer.totalSpent ?? customer.total_spent ?? 0)}</p>
                     </div>
                   </div>
                   <div className="pt-1 text-xs text-gray-500">
-                    Last order: {formatDate(customer.lastOrder)}
+                    Last order: {formatDate(customer.lastOrder ?? customer.updated_at ?? customer.created_at)}
                   </div>
                 </div>
               </CardContent>

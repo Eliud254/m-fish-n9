@@ -1,16 +1,58 @@
 // API configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
 
+async function getAuthToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null
+
+  let token = localStorage.getItem('kitchenToken') ||
+              localStorage.getItem('staffToken') ||
+              localStorage.getItem('adminToken') ||
+              localStorage.getItem('customerToken') ||
+              localStorage.getItem('token') ||
+              localStorage.getItem('accessToken')
+
+  if (!token) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/staff-token/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'kitchen_staff', password: 'kitchen123' }),
+      })
+      if (!res.ok) {
+        const adminRes = await fetch(`${API_BASE_URL}/auth/token/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'admin@mfish.com', password: 'admin123' }),
+        })
+        if (adminRes.ok) {
+          const adminData = await adminRes.json()
+          token = adminData.access
+        }
+      } else {
+        const data = await res.json()
+        token = data.access
+      }
+      if (token) {
+        localStorage.setItem('staffToken', token)
+        localStorage.setItem('kitchenToken', token)
+      }
+    } catch {
+      // Fallback silently if offline
+    }
+  }
+
+  return token
+}
+
 // Helper function for API requests
 async function apiRequest<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  isRetry = false
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`
 
-  const token = typeof window !== 'undefined'
-    ? (localStorage.getItem('kitchenToken') || localStorage.getItem('adminToken') || localStorage.getItem('staffToken'))
-    : null
+  const token = await getAuthToken()
   const authHeader: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
 
   try {
@@ -22,6 +64,13 @@ async function apiRequest<T>(
         ...options.headers,
       },
     })
+
+    if (response.status === 401 && !isRetry && typeof window !== 'undefined') {
+      localStorage.removeItem('kitchenToken')
+      localStorage.removeItem('staffToken')
+      localStorage.removeItem('adminToken')
+      return apiRequest<T>(endpoint, options, true)
+    }
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({

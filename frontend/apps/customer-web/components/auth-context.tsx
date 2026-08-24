@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react"
 import { useRouter, usePathname } from "next/navigation"
 
+const DJANGO_API = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api'
+
 export type UserRole = "user" | "admin"
 
 export interface User {
@@ -35,28 +37,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
 
-  // Check authentication status on mount and route changes
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // Check for admin user
-        const admin = localStorage.getItem("adminUser")
-        if (admin) {
-          const parsedAdmin = JSON.parse(admin)
-          setAdminUser(parsedAdmin)
+        // Verify customer token with Django
+        const customerToken = localStorage.getItem("customerToken")
+        if (customerToken) {
+          try {
+            const res = await fetch(`${DJANGO_API}/auth/me/`, {
+              headers: { Authorization: `Bearer ${customerToken}` },
+            })
+            if (res.ok) {
+              const data = await res.json()
+              const u = data.user
+              const customerData: User = {
+                id: String(u.id),
+                name: u.name || u.first_name || u.email?.split('@')[0] || 'Customer',
+                email: u.email,
+                role: 'user',
+                phone: u.phone || undefined,
+              }
+              setUser(customerData)
+              localStorage.setItem("user", JSON.stringify(customerData))
+            } else {
+              localStorage.removeItem("customerToken")
+              localStorage.removeItem("customerRefreshToken")
+              localStorage.removeItem("user")
+            }
+          } catch {
+            const storedUser = localStorage.getItem("user")
+            if (storedUser) {
+              try { setUser(JSON.parse(storedUser)) } catch { }
+            }
+          }
+        } else {
+          const regularUser = localStorage.getItem("user")
+          if (regularUser) {
+            try { setUser(JSON.parse(regularUser)) } catch { }
+          }
         }
 
-        // Check for regular user
-        const regularUser = localStorage.getItem("user")
-        if (regularUser) {
-          const parsedUser = JSON.parse(regularUser)
-          setUser(parsedUser)
+        // Check for admin user
+        const adminToken = localStorage.getItem("adminToken")
+        if (adminToken) {
+          const storedAdmin = localStorage.getItem("adminUser")
+          if (storedAdmin) {
+            try { setAdminUser(JSON.parse(storedAdmin)) } catch { }
+          }
         }
 
         setIsLoading(false)
       } catch (error) {
         console.error("Authentication check error:", error)
-        // Clear invalid data
         localStorage.removeItem("user")
         localStorage.removeItem("adminUser")
       } finally {
@@ -69,28 +101,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     setIsLoading(true)
-    
+
     try {
-      // User login (mock implementation)
-      // In a real app, this would validate against your backend
-      const regularUser: User = {
-        id: "user-" + Date.now(),
-        name: "Regular User",
-        email: email,
-        role: "user",
-        phone: "+254700000000"
+      const endpoints = [
+        `${DJANGO_API}/auth/token/`,
+        `http://127.0.0.1:8000/api/auth/token/`,
+        `http://localhost:8000/api/auth/token/`,
+      ]
+
+      let response: Response | null = null
+      let lastErr: any = null
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          })
+          if (res) { response = res; break }
+        } catch (err) {
+          lastErr = err
+        }
       }
-      
-      setUser(regularUser)
-      localStorage.setItem("user", JSON.stringify(regularUser))
-      
-      // Set cookie for server-side protection
-      document.cookie = `user=${JSON.stringify(regularUser)}; path=/; max-age=86400; secure; samesite=strict`
-      
+
+      if (!response) {
+        throw new Error(lastErr?.message || 'Cannot connect to server. Ensure backend is running.')
+      }
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || data.detail || 'Invalid credentials')
+      }
+
+      if (!data.access) {
+        throw new Error('Invalid response from server')
+      }
+
+      localStorage.setItem("customerToken", data.access)
+      if (data.refresh) localStorage.setItem("customerRefreshToken", data.refresh)
+
+      const customerUser: User = {
+        id: String(data.user?.id || 'user-' + Date.now()),
+        name: data.user?.name || data.user?.first_name || email.split('@')[0],
+        email: data.user?.email || email,
+        role: 'user',
+        phone: data.user?.phone || undefined,
+      }
+
+      setUser(customerUser)
+      localStorage.setItem("user", JSON.stringify(customerUser))
+
+      document.cookie = `user=${JSON.stringify({ id: customerUser.id, email: customerUser.email, role: customerUser.role })}; path=/; max-age=3600; samesite=strict`
+
       router.push("/menu")
     } catch (error: any) {
       console.error("Login error:", error)
-      throw new Error(error.message || "Login failed. Please try again.")
+      throw new Error(error.message || "Login failed. Please check your credentials.")
     } finally {
       setIsLoading(false)
     }
@@ -99,21 +166,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (userData: { name: string; email: string; phone: string; password: string }) => {
     setIsLoading(true)
     try {
-      // Mock registration - in a real app, this would create a user in your backend
-      const newUser: User = {
-        id: "user-" + Date.now(),
-        name: userData.name,
-        email: userData.email,
-        role: "user",
-        phone: userData.phone
+      const endpoints = [
+        `${DJANGO_API}/auth/register/`,
+        `http://127.0.0.1:8000/api/auth/register/`,
+        `http://localhost:8000/api/auth/register/`,
+      ]
+
+      let response: Response | null = null
+      let lastErr: any = null
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: userData.name,
+              email: userData.email,
+              phone: userData.phone,
+              password: userData.password,
+            }),
+          })
+          if (res) { response = res; break }
+        } catch (err) {
+          lastErr = err
+        }
       }
-      
+
+      if (!response) {
+        throw new Error(lastErr?.message || 'Cannot connect to server.')
+      }
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || data.detail || 'Registration failed')
+      }
+
+      if (data.access) {
+        localStorage.setItem("customerToken", data.access)
+        if (data.refresh) localStorage.setItem("customerRefreshToken", data.refresh)
+      }
+
+      const newUser: User = {
+        id: String(data.user?.id || 'user-' + Date.now()),
+        name: data.user?.name || userData.name,
+        email: data.user?.email || userData.email,
+        role: 'user',
+        phone: userData.phone,
+      }
+
       setUser(newUser)
       localStorage.setItem("user", JSON.stringify(newUser))
       router.push("/menu")
-    } catch (error) {
+    } catch (error: any) {
       console.error("Registration error:", error)
-      throw error
+      throw new Error(error.message || "Registration failed. Please try again.")
     } finally {
       setIsLoading(false)
     }
@@ -121,28 +228,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const adminLogin = async (email: string, password: string) => {
     setIsLoading(true)
-    
+
     try {
-      // Admin login credentials (in production, this would validate against your backend)
-      if (email === "admin@mfish.com" && password === "admin123") {
-        const admin: User = {
-          id: "admin-1",
-          name: "Admin User",
-          email: email,
-          role: "admin",
+      const endpoints = [
+        `${DJANGO_API}/auth/token/`,
+        `http://127.0.0.1:8000/api/auth/token/`,
+        `http://localhost:8000/api/auth/token/`,
+      ]
+
+      let response: Response | null = null
+      let lastErr: any = null
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          })
+          if (res) { response = res; break }
+        } catch (err) {
+          lastErr = err
         }
-        
-        setAdminUser(admin)
-        localStorage.setItem("adminUser", JSON.stringify(admin))
-        
-        // Set cookie for server-side protection
-        document.cookie = `adminUser=${JSON.stringify(admin)}; path=/; max-age=86400; secure; samesite=strict`
-        
-        router.push("/admin")
-        return
       }
-      
-      throw new Error("Invalid admin credentials")
+
+      if (!response) {
+        throw new Error(lastErr?.message || 'Could not connect to API server.')
+      }
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Invalid admin credentials')
+      }
+
+      if (!data.access) {
+        throw new Error('Invalid response from server')
+      }
+
+      localStorage.setItem("adminToken", data.access)
+      localStorage.setItem("adminRefreshToken", data.refresh)
+
+      const admin: User = {
+        id: String(data.user.id),
+        name: data.user.name,
+        email: data.user.email,
+        role: 'admin',
+      }
+
+      setAdminUser(admin)
+      localStorage.setItem("adminUser", JSON.stringify(admin))
+
+      document.cookie = `adminUser=${JSON.stringify({ id: admin.id, email: admin.email, role: admin.role })}; path=/; max-age=3600; samesite=strict`
+
+      router.push("/admin")
     } catch (error: any) {
       console.error("Admin login error:", error)
       throw new Error(error.message || "Invalid admin credentials")
@@ -154,35 +292,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setUser(null)
     localStorage.removeItem("user")
-    
-    // Clear cookies
+    localStorage.removeItem("customerToken")
+    localStorage.removeItem("customerRefreshToken")
+    localStorage.removeItem("mfish-user")
+
     document.cookie = "user=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-    
-    router.push("/")
+
+    window.location.href = "/"
   }
 
   const adminLogout = () => {
     setAdminUser(null)
     localStorage.removeItem("adminUser")
-    
-    // Clear cookies
+    localStorage.removeItem("adminToken")
+    localStorage.removeItem("adminRefreshToken")
+
     document.cookie = "adminUser=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
-    
-    router.push("/admin/login")
+
+    window.location.href = "/"
   }
 
   const isAuthenticated = !!user
   const isAdmin = !!adminUser
 
   return (
-    <AuthContext.Provider 
-      value={{ 
+    <AuthContext.Provider
+      value={{
         user,
         adminUser,
-        isLoading, 
-        login, 
+        isLoading,
+        login,
         adminLogin,
-        register, 
+        register,
         logout,
         adminLogout,
         isAuthenticated,
@@ -200,4 +341,4 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider")
   }
   return context
-} 
+}

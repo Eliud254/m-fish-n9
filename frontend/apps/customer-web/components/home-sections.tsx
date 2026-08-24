@@ -222,7 +222,15 @@ export function AppDownload() {
 }
 
 // ─── Promo Banner ─────────────────────────────────────────────────────────────
-const ICONS = ["🐟", "🍣", "🦐", "🦞", "🍱", "🥘", "🐠", "🫙", "🌿", "🍋", "🛵", "📦", "🧂", "🥗", "🐡", "🍜", "🎣", "🦑"]
+const TICKER_DISHES = [
+  { name: "Fish & Ugali", img: "/fish_ugali.jpg", discount: "-25%", price: "KSh 650", href: "/order" },
+  { name: "Fish & Chips", img: "/fish_chips.jpg", discount: "-20%", price: "KSh 700", href: "/order" },
+  { name: "Fish & Chapati", img: "/fish_wrap.jpg", discount: "-15%", price: "KSh 600", href: "/order" },
+  { name: "Fish & Coconut Rice", img: "/coastal_rice.jpg", discount: "-25%", price: "KSh 750", href: "/order" },
+  { name: "Fish Burger", img: "/fish_burger.jpg", discount: "-20%", price: "KSh 550", href: "/order" },
+  { name: "Fish Pizza", img: "/fish_pizza.jpg", discount: "-25%", price: "KSh 1,200", href: "/order" },
+  { name: "Grilled Fish Platter", img: "/fish_platter.jpg", discount: "-30%", price: "KSh 2,400", href: "/order" },
+]
 
 export function PromoBanner() {
   return (
@@ -258,23 +266,20 @@ export function PromoBanner() {
         </p>
       </div>
 
-      {/* Marquee icon strip */}
-      <div className="w-full bg-black/10 py-3 overflow-hidden">
-        <div className="flex gap-0 whitespace-nowrap animate-marquee">
-          {[...ICONS, ...ICONS].map((icon, i) => (
-            <div
+      {/* Refined Menu Food Ticker / Pill Badges Marquee */}
+      <div className="relative overflow-hidden w-full bg-black/15 py-4 border-t border-white/15">
+        <div className="flex items-center gap-5 animate-marquee whitespace-nowrap">
+          {[...TICKER_DISHES, ...TICKER_DISHES, ...TICKER_DISHES].map((dish, i) => (
+            <Link
               key={i}
-              className="inline-flex items-center justify-center shrink-0 w-14 h-14 text-2xl"
-              style={{
-                background: i % 3 === 0
-                  ? "rgba(255,255,255,0.12)"
-                  : i % 3 === 1
-                    ? "rgba(0,0,0,0.08)"
-                    : "rgba(255,255,255,0.06)"
-              }}
+              href={dish.href}
+              className="inline-flex items-center gap-3.5 pl-2 pr-6 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-base font-semibold shadow-sm hover:bg-white/25 hover:scale-105 transition-all cursor-pointer shrink-0"
             >
-              {icon}
-            </div>
+              <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-white/60 shadow shrink-0">
+                <Image src={dish.img} alt={dish.name} fill className="object-cover" />
+              </div>
+              <span className="font-semibold text-base tracking-tight">{dish.name}</span>
+            </Link>
           ))}
         </div>
       </div>

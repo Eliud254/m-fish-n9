@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth.models import User
-from django.contrib.auth.models import get_user_model
+from django.contrib.auth import get_user_model
 from django.conf import settings
 from decimal import Decimal
 import secrets
@@ -140,7 +140,7 @@ class Command(BaseCommand):
             f'Admin account ready: admin@mfish.com'
         ))
         self.stdout.write(self.style.WARNING(
-            f'  → Admin password (save this now, it will not be shown again): {admin_password}'
+            f'  -> Admin password (save this now, it will not be shown again): {admin_password}'
         ))
 
         # Kitchen Staff User
@@ -166,7 +166,7 @@ class Command(BaseCommand):
         )
         self.stdout.write(self.style.SUCCESS('Kitchen Staff account ready: kitchen@mfish.com'))
         self.stdout.write(self.style.WARNING(
-            f'  → Kitchen staff password: {kstaff_password}'
+            f'  -> Kitchen staff password: {kstaff_password}'
         ))
 
         # Rider User
@@ -197,7 +197,7 @@ class Command(BaseCommand):
         )
         self.stdout.write(self.style.SUCCESS('Rider account ready: rider@mfish.com'))
         self.stdout.write(self.style.WARNING(
-            f'  → Rider password: {rider_password}'
+            f'  -> Rider password: {rider_password}'
         ))
 
         # Customer User
@@ -218,7 +218,7 @@ class Command(BaseCommand):
         cust_profile.save()
         self.stdout.write(self.style.SUCCESS('Customer account ready: customer@mfish.com'))
         self.stdout.write(self.style.WARNING(
-            f'  → Customer password: {cust_password}'
+            f'  -> Customer password: {cust_password}'
         ))
 
         Customer.objects.update_or_create(

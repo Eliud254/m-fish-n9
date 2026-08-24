@@ -11,6 +11,13 @@ export interface CartItem {
   quantity: number
   description?: string
   prepStyle?: string
+  options?: {
+    size?: string
+    side?: string
+    drink?: string
+    condiments?: string[]
+    specialInstructions?: string
+  }
 }
 
 interface CartContextType {
@@ -19,13 +26,15 @@ interface CartContextType {
     total: number
     itemCount: number
   }
-  addToCart: (item: Omit<CartItem, 'quantity'>) => void
+  addToCart: (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => void
   removeFromCart: (id: string) => void
   updateQuantity: (id: string, quantity: number) => void
   getItemQuantity: (id: string) => number
   clearCart: () => void
   isOpen: boolean
   setIsOpen: (isOpen: boolean) => void
+  toastMessage: string | null
+  showToast: (msg: string) => void
 }
 
 // Create context
@@ -35,6 +44,14 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [isOpen, setIsOpen] = useState(false)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg)
+    setTimeout(() => {
+      setToastMessage(prev => (prev === msg ? null : prev))
+    }, 3000)
+  }
   
   // Load cart from localStorage on mount
   useEffect(() => {
@@ -68,24 +85,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
   
   // Add item to cart
-  const addToCart = (newItem: Omit<CartItem, 'quantity'>) => {
+  const addToCart = (newItem: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
+    const addQty = newItem.quantity && newItem.quantity > 0 ? newItem.quantity : 1
+    const cartItemId = newItem.options ? `${newItem.id}-${Date.now()}` : newItem.id
+
     setItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === newItem.id)
+      const existingItem = prevItems.find(item => item.id === cartItemId)
       
       if (existingItem) {
-        // Item already exists, increase quantity
         return prevItems.map(item => 
-          item.id === newItem.id 
-            ? { ...item, quantity: item.quantity + 1 } 
+          item.id === cartItemId 
+            ? { ...item, quantity: item.quantity + addQty } 
             : item
         )
       } else {
-        // Add new item with quantity 1
-        return [...prevItems, { ...newItem, quantity: 1 }]
+        return [...prevItems, { ...newItem, id: cartItemId, quantity: addQty }]
       }
     })
-    
-    // Don't automatically open cart drawer
+
+    showToast("Added to your order")
   }
   
   // Remove item from cart
@@ -137,12 +155,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     getItemQuantity,
     clearCart,
     isOpen,
-    setIsOpen
+    setIsOpen,
+    toastMessage,
+    showToast
   }
   
   return (
     <CartContext.Provider value={value}>
       {children}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-[200] bg-stone-900 text-white text-xs font-black px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 border border-stone-800 animate-bounce">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+          <span>✓ {toastMessage}</span>
+        </div>
+      )}
     </CartContext.Provider>
   )
 }

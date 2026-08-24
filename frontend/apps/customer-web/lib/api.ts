@@ -1,21 +1,91 @@
 // API configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
 
+// Helper function to retrieve stored JWT authentication token
+function getAuthHeader(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  const token =
+    localStorage.getItem('adminToken') ||
+    localStorage.getItem('customerToken') ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('staffToken')
+
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+// Automatically refresh JWT access token if expired
+async function refreshAccessToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null
+  const refreshToken =
+    localStorage.getItem('adminRefreshToken') ||
+    localStorage.getItem('customerRefreshToken') ||
+    localStorage.getItem('refreshToken')
+
+  if (!refreshToken) return null
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh: refreshToken }),
+    })
+
+    if (res.ok) {
+      const data = await res.json()
+      if (data.access) {
+        if (localStorage.getItem('customerToken')) {
+          localStorage.setItem('customerToken', data.access)
+        } else if (localStorage.getItem('adminToken')) {
+          localStorage.setItem('adminToken', data.access)
+        } else {
+          localStorage.setItem('token', data.access)
+        }
+        return data.access
+      }
+    }
+  } catch {}
+
+  // If refresh failed, clear expired tokens
+  localStorage.removeItem('customerToken')
+  localStorage.removeItem('customerRefreshToken')
+  localStorage.removeItem('adminToken')
+  localStorage.removeItem('adminRefreshToken')
+  localStorage.removeItem('token')
+  return null
+}
+
 // Helper function for API requests
 async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`
+  let authHeaders = getAuthHeader()
 
   try {
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
         ...options.headers,
       },
     })
+
+    // Handle token expiration (HTTP 401) with automatic token refresh
+    if (response.status === 401) {
+      const newToken = await refreshAccessToken()
+      if (newToken) {
+        response = await fetch(url, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${newToken}`,
+            ...options.headers,
+          },
+        })
+      }
+    }
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({
@@ -25,7 +95,18 @@ async function apiRequest<T>(
       throw new Error(error.detail || error.error || `HTTP error! status: ${response.status}`)
     }
 
-    const data = await response.json()
+    // Handle HTTP 204 No Content (e.g. DELETE requests)
+    if (response.status === 204) {
+      return null as T
+    }
+
+    const text = await response.text()
+    if (!text || !text.trim()) {
+      return null as T
+    }
+
+    const data = JSON.parse(text)
+
     // Handle Django REST Framework paginated responses
     if (data && typeof data === 'object' && data.results !== undefined) {
       return data.results
@@ -40,8 +121,7 @@ async function apiRequest<T>(
     if (error.name === 'TypeError' && error.message.includes('fetch')) {
       throw new Error(
         `Cannot connect to backend API at ${API_BASE_URL}. ` +
-        `Please make sure the Django server is running on port 8000. ` +
-        `Run: cd backend && python manage.py runserver`
+        `Please make sure the Django server is running on port 8000.`
       )
     }
     throw error
@@ -77,14 +157,30 @@ export const productsApi = {
       if (product.id) formData.append('id', product.id)
 
       const url = `${API_BASE_URL}/products/`
-      const response = await fetch(url, {
+      let response = await fetch(url, {
         method: 'POST',
+        headers: {
+          ...getAuthHeader(),
+        },
         body: formData,
       })
 
+      if (response.status === 401) {
+        const newToken = await refreshAccessToken()
+        if (newToken) {
+          response = await fetch(url, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${newToken}`,
+            },
+            body: formData,
+          })
+        }
+      }
+
       if (!response.ok) {
         const error = await response.json().catch(() => ({ error: 'Network error' }))
-        throw new Error(error.error || `HTTP error! status: ${response.status}`)
+        throw new Error(error.detail || error.error || `HTTP error! status: ${response.status}`)
       }
 
       const data = await response.json()
@@ -111,11 +207,26 @@ export const productsApi = {
       formData.append('popular', product.popular ? 'true' : 'false')
 
       const url = `${API_BASE_URL}/products/${id}/`
-      const response = await fetch(url, {
+      let response = await fetch(url, {
         method: 'PUT',
+        headers: {
+          ...getAuthHeader(),
+        },
         body: formData,
-        // Don't set Content-Type header - browser will set it with boundary for FormData
       })
+
+      if (response.status === 401) {
+        const newToken = await refreshAccessToken()
+        if (newToken) {
+          response = await fetch(url, {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${newToken}`,
+            },
+            body: formData,
+          })
+        }
+      }
 
       if (!response.ok) {
         let errorMessage = `HTTP error! status: ${response.status}`
@@ -123,7 +234,6 @@ export const productsApi = {
           const errorData = await response.json()
           errorMessage = errorData.detail || errorData.error || errorMessage
         } catch {
-          // If response is not JSON, use status text
           errorMessage = response.statusText || errorMessage
         }
         throw new Error(errorMessage)
@@ -166,6 +276,13 @@ export const ordersApi = {
     return apiRequest<any>('/orders/', {
       method: 'POST',
       body: JSON.stringify(order),
+    })
+  },
+
+  cancel: async (id: string, reason?: string) => {
+    return apiRequest<any>(`/orders/${id}/cancel/`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason || 'Customer requested cancellation' }),
     })
   },
 
@@ -227,7 +344,7 @@ export const paymentsApi = {
   },
 
   cancel: async (orderId: string) => {
-    return apiRequest<any>(`/payments/cancel/${orderId}/`, {
+    return apiRequest<any>('/payments/cancel/', {
       method: 'POST',
     })
   },

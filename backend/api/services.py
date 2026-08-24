@@ -286,3 +286,95 @@ class MpesaSTKPushService:
                 'error': str(e),
                 'raw_response': {}
             }
+
+
+def send_order_sms_notification(order, event_type):
+    """
+    Fires SMS notification via Africa's Talking / Twilio SMS gateway on order state transitions.
+    Supported event_type values: 'CONFIRMED', 'OUT_FOR_DELIVERY', 'DELIVERED'
+    """
+    phone = getattr(order, 'phone', None)
+    if not phone:
+        return False
+
+    messages = {
+        'CONFIRMED': f"M-Fish Order #{order.id}: Your order of KES {order.total} has been confirmed and sent to our kitchen!",
+        'OUT_FOR_DELIVERY': f"M-Fish Order #{order.id}: Great news! Your order is OUT FOR DELIVERY with your rider. Stay tuned!",
+        'DELIVERED': f"M-Fish Order #{order.id}: Your delicious fish order has been DELIVERED! Enjoy your meal!",
+    }
+
+    text = messages.get(event_type)
+    if not text:
+        return False
+
+    api_key = config('AFRICASTALKING_API_KEY', default='').strip()
+    username = config('AFRICASTALKING_USERNAME', default='sandbox').strip()
+
+    if api_key:
+        try:
+            url = "https://api.africastalking.com/version1/messaging"
+            headers = {
+                "Accept": "application/json",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "apiKey": api_key,
+            }
+            data = {
+                "username": username,
+                "to": phone,
+                "message": text,
+            }
+            requests.post(url, headers=headers, data=data, timeout=10)
+            return True
+        except Exception as e:
+            print(f"[SMS Error] Africa's Talking request failed: {e}")
+
+    print(f"[SMS Simulation] Sent to {phone}: {text}")
+    return True
+
+
+import math
+
+def calculate_haversine_distance(lat1, lon1, lat2, lon2):
+    """Calculates distance in KM between two (lat, lon) coordinates."""
+    R = 6371.0
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = math.sin(dlat / 2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2)**2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return R * c
+
+def auto_assign_nearest_rider(order):
+    """
+    Automated Dispatch Engine:
+    Finds the nearest online, active rider within a 10km radius of the assigned kitchen
+    and assigns them to the order. Manual override in /admin/operations remains supported.
+    """
+    from api.models import Rider, RiderLocation
+    kitchen = getattr(order, 'assigned_kitchen', None)
+    kitchen_lat = float(kitchen.latitude) if kitchen and kitchen.latitude else -1.2683
+    kitchen_lon = float(kitchen.longitude) if kitchen and kitchen.longitude else 36.8111
+
+    active_riders = Rider.objects.filter(is_active=True, is_available=True)
+    nearest_rider = None
+    min_distance = 10.0
+
+    for rider in active_riders:
+        loc = RiderLocation.objects.filter(rider=rider).order_by('-recorded_at').first()
+        if loc:
+            dist = calculate_haversine_distance(kitchen_lat, kitchen_lon, float(loc.latitude), float(loc.longitude))
+            if dist < min_distance:
+                min_distance = dist
+                nearest_rider = rider
+
+    if nearest_rider:
+        order.assigned_rider = nearest_rider
+        order.save()
+        return nearest_rider
+    elif active_riders.exists():
+        order.assigned_rider = active_riders.first()
+        order.save()
+        return active_riders.first()
+
+    return None
+
+

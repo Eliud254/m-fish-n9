@@ -56,8 +56,16 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     setUser(null)
     localStorage.removeItem("mfish-user")
+    localStorage.removeItem("user")
+    localStorage.removeItem("adminUser")
     localStorage.removeItem("adminToken")
+    localStorage.removeItem("adminRefreshToken")
+    localStorage.removeItem("customerToken")
+    localStorage.removeItem("customerRefreshToken")
     localStorage.removeItem("staffToken")
+    document.cookie = "user=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    document.cookie = "adminUser=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+    window.location.href = "/"
   }
 
   const openModal = (initialView: AuthView = "signin", role: SelectedRole = "customer") => {
@@ -77,7 +85,6 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     login(profile)
     setTimeout(() => {
       closeModal()
-      // Redirect based on selected role
       if (profile.role === 'admin') {
         window.location.href = "http://localhost:3000/admin"
       } else if (profile.role === 'kitchen') {

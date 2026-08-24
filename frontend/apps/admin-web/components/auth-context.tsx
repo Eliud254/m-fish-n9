@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react"
 import { useRouter, usePathname } from "next/navigation"
 
-const DJANGO_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+const DJANGO_API = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api'
 
 export type UserRole = "user" | "admin"
 
@@ -44,26 +44,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Verify admin token with Django
         const adminToken = localStorage.getItem("adminToken")
         if (adminToken) {
-          const res = await fetch(`${DJANGO_API}/auth/me/`, {
-            headers: { Authorization: `Bearer ${adminToken}` },
-          })
-          if (res.ok) {
-            const data = await res.json()
-            const u = data.user
-            const adminData: User = {
-              id: String(u.id),
-              name: u.name,
-              email: u.email,
-              role: u.role === 'ADMIN' ? 'admin' : 'user',
+          try {
+            const res = await fetch(`${DJANGO_API}/auth/me/`, {
+              headers: { Authorization: `Bearer ${adminToken}` },
+            })
+            if (res.ok) {
+              const data = await res.json()
+              const u = data.user
+              const adminData: User = {
+                id: String(u.id),
+                name: u.name,
+                email: u.email,
+                role: u.role === 'ADMIN' ? 'admin' : 'user',
+              }
+              setAdminUser(adminData)
+              localStorage.setItem("adminUser", JSON.stringify(adminData))
+            } else {
+              // Token expired or invalid — clear storage
+              setAdminUser(null)
+              localStorage.removeItem("adminToken")
+              localStorage.removeItem("adminRefreshToken")
+              localStorage.removeItem("adminUser")
             }
-            setAdminUser(adminData)
-            localStorage.setItem("adminUser", JSON.stringify(adminData))
-          } else {
-            // Token expired or invalid — clear storage
-            localStorage.removeItem("adminToken")
-            localStorage.removeItem("adminRefreshToken")
-            localStorage.removeItem("adminUser")
+          } catch {
+            // Network error checking /auth/me/ — fall back to stored adminUser if token exists
+            const storedAdmin = localStorage.getItem("adminUser")
+            if (storedAdmin) {
+              try { setAdminUser(JSON.parse(storedAdmin)) } catch {}
+            }
           }
+        } else {
+          // No adminToken -> clear adminUser
+          setAdminUser(null)
+          localStorage.removeItem("adminUser")
         }
 
         // Check for regular user
@@ -77,6 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.error("Authentication check error:", error)
         // Clear invalid data
+        setUser(null)
+        setAdminUser(null)
         localStorage.removeItem("user")
         localStorage.removeItem("adminUser")
         localStorage.removeItem("adminToken")
@@ -146,11 +161,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       // Call Django's JWT token endpoint — real password verification with hashing
-      const response = await fetch(`${DJANGO_API}/auth/token/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
+      const endpoints = [
+        `${DJANGO_API}/auth/token/`,
+        `http://127.0.0.1:8000/api/auth/token/`,
+        `http://localhost:8000/api/auth/token/`
+      ]
+
+      let response: Response | null = null
+      let lastErr: any = null
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          })
+          if (res) {
+            response = res
+            break
+          }
+        } catch (err) {
+          lastErr = err
+        }
+      }
+
+      if (!response) {
+        throw new Error(lastErr?.message || 'Could not connect to Django API server. Ensure backend is running.')
+      }
 
       const data = await response.json()
 
@@ -216,7 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Clear cookies
     document.cookie = "adminUser=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
 
-    router.push("/admin/login")
+    router.push("http://localhost:3001/")
   }
 
   const isAuthenticated = !!user

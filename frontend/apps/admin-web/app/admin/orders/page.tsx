@@ -12,22 +12,39 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ordersApi } from "@/lib/api"
-import {
-  DUMMY_ORDERS, RIDERS, KITCHENS,
-  autoAssignRider, autoAssignKitchen, getZoneColor
-} from "@/lib/dummy-data"
+import { getZoneColor } from "@/lib/dummy-data"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatKES(amount: number) {
   return new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", minimumFractionDigits: 0 }).format(amount)
 }
 
-function formatDate(dateStr: string) {
-  return new Intl.DateTimeFormat("en-KE", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(dateStr))
+function formatDate(dateStr?: string) {
+  if (!dateStr) return "N/A"
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return "N/A"
+  return new Intl.DateTimeFormat("en-KE", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(d)
 }
 
-function minutesAgo(dateStr: string) {
-  return Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000)
+function minutesAgo(dateStr?: string) {
+  if (!dateStr) return 0
+  const d = new Date(dateStr)
+  if (isNaN(d.getTime())) return 0
+  return Math.floor((Date.now() - d.getTime()) / 60000)
+}
+
+function getRiderName(rider: any): string {
+  if (!rider) return ""
+  if (typeof rider === "string") return rider
+  if (typeof rider === "object") return rider.name || rider.username || rider.first_name || (rider.id ? String(rider.id) : "")
+  return String(rider)
+}
+
+function getKitchenName(kitchen: any): string {
+  if (!kitchen) return ""
+  if (typeof kitchen === "string") return kitchen
+  if (typeof kitchen === "object") return kitchen.name || kitchen.id || ""
+  return String(kitchen)
 }
 
 // ─── Urgency Timer ────────────────────────────────────────────────────────────
@@ -82,10 +99,6 @@ export default function OrdersPage() {
   const [search, setSearch] = useState("")
   const [tab, setTab] = useState("all")
   const [viewingId, setViewingId] = useState<string | null>(null)
-  const [riders, setRiders] = useState<Array<{
-    id: string; name: string; phone: string; zones: string[];
-    status: 'available' | 'busy' | 'offline'; ordersToday: number; rating: number; avatar: string; currentOrderId?: string
-  }>>(RIDERS as any)
   const [saving, setSaving] = useState<string | null>(null)
 
   const fetchOrders = useCallback(async () => {
@@ -121,27 +134,16 @@ export default function OrdersPage() {
 
   const viewingOrder = allOrders.find(o => o.id === viewingId) || null
 
-  // Auto-assign: pick nearest available rider + kitchen
+  // Auto-assign: set status to processing
   const handleAutoAssign = async (order: any) => {
-    const nearestRider = autoAssignRider(order.delivery_zone || '', riders)
-    const nearestKitchen = autoAssignKitchen(order.delivery_zone || '')
     setSaving(order.id)
     try {
       await ordersApi.update(order.id, {
-        assigned_rider: nearestRider?.name || null,
-        assigned_kitchen: nearestKitchen,
         status: 'processing',
       })
-      // mark rider as busy locally
-      if (nearestRider) {
-        setRiders(prev => prev.map(r => r.id === nearestRider.id ? { ...r, status: 'busy' as const } : r))
-      }
     } catch (_) { /* optimistic */ }
-    // update local state optimistically
     setAllOrders(prev => prev.map(o => o.id === order.id ? {
       ...o,
-      assigned_rider: nearestRider?.name || o.assigned_rider,
-      assigned_kitchen: nearestKitchen,
       status: 'processing',
     } : o))
     setSaving(null)
@@ -265,7 +267,7 @@ export default function OrdersPage() {
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       {order.assigned_kitchen ? (
                         <span className="text-[10px] flex items-center gap-1 text-blue-700 bg-blue-50 border border-blue-100 px-2 py-1 rounded-lg font-medium">
-                          <UtensilsCrossed className="h-3 w-3" />{order.assigned_kitchen}
+                          <UtensilsCrossed className="h-3 w-3" />{getKitchenName(order.assigned_kitchen)}
                         </span>
                       ) : (
                         <span className="text-[10px] text-gray-400 flex items-center gap-1">
@@ -274,7 +276,7 @@ export default function OrdersPage() {
                       )}
                       {order.assigned_rider ? (
                         <span className="text-[10px] flex items-center gap-1 text-green-700 bg-green-50 border border-green-100 px-2 py-1 rounded-lg font-medium">
-                          <Bike className="h-3 w-3" />{order.assigned_rider}
+                          <Bike className="h-3 w-3" />{getRiderName(order.assigned_rider)}
                         </span>
                       ) : (
                         <span className="text-[10px] text-gray-400 flex items-center gap-1">
@@ -405,34 +407,27 @@ export default function OrdersPage() {
                   <div>
                     <label className="text-xs text-gray-500 mb-1 block">Kitchen</label>
                     <Select
-                      value={viewingOrder.assigned_kitchen || 'none'}
+                      value={getKitchenName(viewingOrder.assigned_kitchen) || 'none'}
                       onValueChange={v => { updateAssignment(viewingOrder.id, 'assigned_kitchen', v); setAllOrders(prev => prev.map(o => o.id === viewingOrder.id ? { ...o, assigned_kitchen: v === 'none' ? null : v } : o)) }}
                       disabled={saving === viewingOrder.id}
                     >
                       <SelectTrigger className="text-sm"><SelectValue placeholder="Select Kitchen" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Unassigned</SelectItem>
-                        {KITCHENS.map(k => <SelectItem key={k.id} value={k.name}>{k.name}</SelectItem>)}
+                        <SelectItem value="Nairobi Central Kitchen">Nairobi Central Kitchen</SelectItem>
+                        <SelectItem value="Westlands Hub Kitchen">Westlands Hub Kitchen</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 mb-1 block">Rider</label>
-                    <Select
-                      value={viewingOrder.assigned_rider || 'none'}
-                      onValueChange={v => { updateAssignment(viewingOrder.id, 'assigned_rider', v); setAllOrders(prev => prev.map(o => o.id === viewingOrder.id ? { ...o, assigned_rider: v === 'none' ? null : v } : o)) }}
-                      disabled={saving === viewingOrder.id}
-                    >
-                      <SelectTrigger className="text-sm"><SelectValue placeholder="Select Rider" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Unassigned</SelectItem>
-                        {riders.map(r => (
-                          <SelectItem key={r.id} value={r.name}>
-                            {r.name} — {r.status === 'available' ? 'Available' : r.status === 'busy' ? 'Busy' : 'Offline'} · {r.zones[0]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <label className="text-xs text-gray-500 mb-1 block">Rider (enter name)</label>
+                    <input
+                      type="text"
+                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                      defaultValue={getRiderName(viewingOrder.assigned_rider) || ''}
+                      placeholder="Rider name..."
+                      onBlur={e => { if (e.target.value !== getRiderName(viewingOrder.assigned_rider)) updateAssignment(viewingOrder.id, 'assigned_rider', e.target.value || 'none') }}
+                    />
                   </div>
                 </div>
               </div>

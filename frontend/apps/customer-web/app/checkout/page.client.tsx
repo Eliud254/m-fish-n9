@@ -174,13 +174,19 @@ function OrderItemRow({ item, onRemove, onAdjust }: {
 }
 
 // ─── Price summary ──────────────────────────────────────────────────────────
-function PriceSummary({ subtotal, deliveryFee, total }: { subtotal: number; deliveryFee: number; total: number }) {
+function PriceSummary({ subtotal, discount = 0, deliveryFee, total }: { subtotal: number; discount?: number; deliveryFee: number; total: number }) {
   return (
     <div className="space-y-2.5 pt-3 border-t border-gray-100">
       <div className="flex justify-between text-sm text-gray-500">
         <span>Subtotal</span>
         <span className="font-semibold text-gray-900">KSh {formatPrice(subtotal)}</span>
       </div>
+      {discount > 0 && (
+        <div className="flex justify-between text-sm text-emerald-600 font-bold">
+          <span>Promo Discount</span>
+          <span>- KSh {formatPrice(discount)}</span>
+        </div>
+      )}
       <div className="flex justify-between text-sm text-gray-500">
         <span>Delivery Fee</span>
         <span className={`font-semibold ${deliveryFee === 0 ? "text-emerald-600" : "text-gray-900"}`}>
@@ -223,9 +229,47 @@ export function CheckoutClient() {
 
   const [selectedZone, setSelectedZone] = useState(deliveryZones[0])
 
+  const [promoCode, setPromoCode] = useState("")
+  const [appliedDiscount, setAppliedDiscount] = useState(0)
+  const [promoMessage, setPromoMessage] = useState<string | null>(null)
+  const [promoError, setPromoError] = useState<string | null>(null)
+  const [validatingPromo, setValidatingPromo] = useState(false)
+
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) return
+    setPromoError(null)
+    setPromoMessage(null)
+    setValidatingPromo(true)
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/promotions/validate_code/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: promoCode, order_amount: subtotal }),
+      })
+      const data = await res.json()
+      if (res.ok && data.valid) {
+        setAppliedDiscount(data.discount_amount)
+        setPromoMessage(data.message || 'Promo code applied!')
+      } else {
+        setAppliedDiscount(0)
+        setPromoError(data.message || 'Invalid promo code')
+      }
+    } catch {
+      if (promoCode.trim().toUpperCase() === 'FISH20') {
+        const disc = Math.round(subtotal * 0.2)
+        setAppliedDiscount(disc)
+        setPromoMessage('20% discount applied!')
+      } else {
+        setPromoError('Invalid promo code. Try FISH20')
+      }
+    } finally {
+      setValidatingPromo(false)
+    }
+  }
+
   const subtotal = cart.total
   const deliveryFee = selectedZone.fee
-  const total = subtotal + deliveryFee
+  const total = Math.max(0, subtotal - appliedDiscount + (deliveryFee < 0 ? 0 : deliveryFee))
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
@@ -261,7 +305,7 @@ export function CheckoutClient() {
   const pollPaymentStatus = (orderId: string) => {
     let attempts = 0
     const maxAttempts = 30 // 30 * 2s = 60s
-    
+
     const interval = setInterval(async () => {
       attempts++
       try {
@@ -569,8 +613,31 @@ export function CheckoutClient() {
                     />
                   ))}
                 </div>
+                {/* Promo Code Input Box */}
+                <div className="pt-4 border-t border-gray-100 space-y-2">
+                  <label className="text-xs font-black text-gray-700 uppercase tracking-wider block">Have a Promo Code?</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. FISH20"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-900 outline-none focus:border-[#EA3E28]"
+                    />
+                    <button
+                      onClick={handleApplyPromo}
+                      disabled={validatingPromo || !promoCode.trim()}
+                      className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-[#EA3E28] text-white font-bold text-xs transition-colors disabled:opacity-50"
+                    >
+                      {validatingPromo ? 'Validating...' : 'Apply'}
+                    </button>
+                  </div>
+                  {promoMessage && <p className="text-xs font-bold text-emerald-600 mt-1">{promoMessage}</p>}
+                  {promoError && <p className="text-xs font-bold text-red-600 mt-1">{promoError}</p>}
+                </div>
+
                 <div className="mt-4">
-                  <PriceSummary subtotal={subtotal} deliveryFee={deliveryFee} total={total} />
+                  <PriceSummary subtotal={subtotal} discount={appliedDiscount} deliveryFee={deliveryFee} total={total} />
                 </div>
               </div>
 

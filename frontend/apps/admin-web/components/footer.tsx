@@ -37,6 +37,11 @@ export function Footer() {
                   </a>
                 </li>
                 <li>
+                  <a href={`${CUSTOMER_URL}/order`} className="text-sm text-gray-400 hover:text-white transition-colors">
+                    Track Order
+                  </a>
+                </li>
+                <li>
                   <a href={`${CUSTOMER_URL}/menu`} className="text-sm text-gray-400 hover:text-white transition-colors">
                     Promotions &amp; Offers
                   </a>
