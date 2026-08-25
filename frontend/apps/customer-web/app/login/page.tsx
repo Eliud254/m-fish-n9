@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { LoginClient } from "./page.client"
 import { Header } from "@/components/header"
 
@@ -10,7 +11,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      <LoginClient />
+      <Suspense fallback={<div className="container mx-auto px-4 py-8 text-center text-sm font-bold text-gray-500">Loading...</div>}>
+        <LoginClient />
+      </Suspense>
     </div>
   )
 } 

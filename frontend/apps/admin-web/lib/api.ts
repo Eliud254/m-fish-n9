@@ -1,5 +1,5 @@
 // API configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api'
 
 // Helper function to retrieve stored JWT authentication token
 function getAuthHeader(): Record<string, string> {
@@ -59,11 +59,13 @@ async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint}`
+  let url = `${API_BASE_URL}${endpoint}`
   let authHeaders = getAuthHeader()
 
+  let response: Response | null = null
+
   try {
-    let response = await fetch(url, {
+    response = await fetch(url, {
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -71,68 +73,84 @@ async function apiRequest<T>(
         ...options.headers,
       },
     })
-
-    // Handle token expiration (HTTP 401) with automatic token refresh
-    if (response.status === 401) {
-      const newToken = await refreshAccessToken()
-      if (newToken) {
-        response = await fetch(url, {
-          ...options,
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${newToken}`,
-            ...options.headers,
-          },
-        })
-      }
-    }
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({
-        error: `Server error (${response.status})`,
-        detail: 'The Django backend returned an error.'
-      }))
-
-      if (response.status === 401) {
-        localStorage.removeItem('adminToken')
-        localStorage.removeItem('adminRefreshToken')
-        throw new Error('Your admin session has expired. Please log in again at /admin/login.')
-      }
-
-      throw new Error(error.detail || error.error || `HTTP error! status: ${response.status}`)
-    }
-
-    // Handle HTTP 204 No Content (e.g. DELETE requests)
-    if (response.status === 204) {
-      return null as T
-    }
-
-    const text = await response.text()
-    if (!text || !text.trim()) {
-      return null as T
-    }
-
-    const data = JSON.parse(text)
-
-    // Handle Django REST Framework paginated responses
-    if (data && typeof data === 'object' && data.results !== undefined) {
-      return data.results
-    }
-    // Handle nested data property
-    if (data && typeof data === 'object' && data.data !== undefined) {
-      return data.data
-    }
-    return data
-  } catch (error: any) {
-    // Handle network errors (backend not running, CORS, etc.)
-    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+  } catch (err: any) {
+    // If primary URL failed (e.g. localhost vs 127.0.0.1 DNS/IPv6 mismatch), try fallback
+    const fallbackHost = url.includes('127.0.0.1') ? 'localhost' : '127.0.0.1'
+    const fallbackUrl = url.includes('127.0.0.1')
+      ? url.replace('127.0.0.1', 'localhost')
+      : url.replace('localhost', '127.0.0.1')
+    try {
+      response = await fetch(fallbackUrl, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+          ...options.headers,
+        },
+      })
+    } catch {
       throw new Error(
         `Cannot connect to backend API at ${API_BASE_URL}. ` +
         `Please make sure the Django server is running on port 8000.`
       )
     }
-    throw error
   }
+
+  if (!response) {
+    throw new Error(`Cannot connect to backend API at ${API_BASE_URL}. Please make sure the Django server is running on port 8000.`)
+  }
+
+  // Handle token expiration (HTTP 401) with automatic token refresh
+  if (response.status === 401) {
+    const newToken = await refreshAccessToken()
+    if (newToken) {
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${newToken}`,
+          ...options.headers,
+        },
+      })
+    }
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({
+      error: `Server error (${response.status})`,
+      detail: 'The Django backend returned an error.'
+    }))
+
+    if (response.status === 401) {
+      localStorage.removeItem('adminToken')
+      localStorage.removeItem('adminRefreshToken')
+      throw new Error('Your admin session has expired. Please log in again at /admin/login.')
+    }
+
+    throw new Error(error.detail || error.error || `HTTP error! status: ${response.status}`)
+  }
+
+  // Handle HTTP 204 No Content (e.g. DELETE requests)
+  if (response.status === 204) {
+    return null as T
+  }
+
+  const text = await response.text()
+  if (!text || !text.trim()) {
+    return null as T
+  }
+
+  const data = JSON.parse(text)
+
+  // Handle Django REST Framework paginated responses
+  if (data && typeof data === 'object' && data.results !== undefined) {
+    return data.results
+  }
+  // Handle nested data property
+  if (data && typeof data === 'object' && data.data !== undefined) {
+    return data.data
+  }
+  return data
 }
 
 // Products API

@@ -16,11 +16,14 @@ export default function KitchenDashboardPage() {
     setLoading(true)
     try {
       const queue = await kitchenApi.getQueue().catch(() => null)
-      if (queue?.length) {
+      if (Array.isArray(queue)) {
         setOrders(queue)
       } else {
-        const all = await ordersApi.getAll()
-        setOrders(all || [])
+        const all = await ordersApi.getAll().catch(() => [])
+        const pendingOrPrep = (all || []).filter((o: any) =>
+          ['pending', 'confirmed', 'accepted', 'preparing', 'ready_for_pickup', 'processing'].includes(o?.status)
+        )
+        setOrders(pendingOrPrep)
       }
       const prods = await productsApi.getAll().catch(() => [])
       setProducts(prods || [])

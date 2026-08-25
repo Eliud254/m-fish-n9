@@ -58,7 +58,25 @@ The repository is structured as a monorepo containing both the frontend and back
 
 ---
 
-## 3. Backend Setup (`backend/`)
+## 3. Demo Credentials & User Login Details
+
+For local development and testing, you can log in to the different M-Fish applications using the following pre-configured default credentials:
+
+| Portal / Interface | Port / URL | Email / Username | Password | Role / Access Level |
+| :--- | :--- | :--- | :--- | :--- |
+| **Admin Web App** | http://localhost:3000 | `admin@mfish.com` | `admin123` | Full admin control, menu editing, dispatch, analytics |
+| **Customer Web App** | http://localhost:3001 | `customer@mfish.com` | `customer123` | Ordering food, checking out, tracking order status |
+| **Kitchen Web App** | http://localhost:3002 | `kitchen@mfish.com` | `kitchen123` | Preparing orders, kitchen queue dashboard |
+| **Rider PWA App** | http://localhost:3003 | `rider@mfish.com` (or `rider_user`) | `rider123` | Dispatch, delivery acceptance, location updates |
+
+> [!TIP]
+> The login forms in the frontend applications have a **"Reset Demo"** button that automatically pre-fills these credentials for quick testing.
+>
+> In a clean local setup, running the Django seed command (`python manage.py seed_mfish_data`) generates random passwords for security. The above static passwords are pre-configured in the repository's SQLite database (`db.sqlite3`) for local testing convenience.
+
+---
+
+## 4. Backend Setup (`backend/`)
 
 ### Prerequisites
 - Python 3.10+ installed.
@@ -95,7 +113,7 @@ python manage.py runserver 8000
 
 ---
 
-## 4. Frontend Setup (`frontend/`)
+## 5. Frontend Setup (`frontend/`)
 
 ### Prerequisites
 - Node.js 18+ and `pnpm` installed.
@@ -129,7 +147,7 @@ pnpm --filter @mfish/rider-pwa dev
 
 ---
 
-## 5. Environment Variables Configuration
+## 6. Environment Variables Configuration
 
 See `.env.example` at the repository root and inside the `backend/` directory for full configurations.
 
@@ -155,7 +173,7 @@ MPESA_ENVIRONMENT=
 
 ---
 
-## 6. Running the Backend Test Suite
+## 7. Running the Backend Test Suite
 
 To run the full automated test suite (covering authentication, order state machine, M-Pesa idempotency, role permissions, rate limiting, and audit trails):
 
@@ -166,14 +184,14 @@ python -m pytest
 
 ---
 
-## 7. Troubleshooting & Common Issues
+## 8. Troubleshooting & Common Issues
 
 - **`ChunkLoadError` in Next.js**: Occurs when the Next.js dev server hot-reloads chunks while the browser tab retains cached URLs. Clear the browser cache or see `docs/guides/troubleshooting.md`.
 - **CORS Blocked**: Verify that `backend/mfish_backend/settings.py` includes your frontend port in `CORS_ALLOWED_ORIGINS` and that the environment variables are correctly mapped.
 
 ---
 
-## 8. Documentation Links
+## 9. Documentation Links
 
 - [System Design Architecture](docs/architecture/system-design.md)
 - [Order Flow Lifecycle](docs/architecture/order-flow.md)

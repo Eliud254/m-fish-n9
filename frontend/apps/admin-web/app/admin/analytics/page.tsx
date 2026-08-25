@@ -92,8 +92,8 @@ export default function AnalyticsPage() {
       try {
         setLoading(true)
         const [ordersData, customersData] = await Promise.all([
-          ordersApi.getAll(),
-          customersApi.getAll()
+          ordersApi.getAll().catch(() => []),
+          customersApi.getAll().catch(() => [])
         ])
         setLiveOrders(Array.isArray(ordersData) ? ordersData : [])
         setLiveCustomersCount(Array.isArray(customersData) ? customersData.length : 0)

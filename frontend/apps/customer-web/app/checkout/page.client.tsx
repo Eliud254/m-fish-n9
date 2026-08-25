@@ -310,7 +310,10 @@ export function CheckoutClient() {
       attempts++
       try {
         const res = await paymentsApi.getStatus(orderId)
-        if (res.payment_status === 'completed' || res.order_status === 'confirmed' || res.order_status === 'completed') {
+        const isCompleted = res.payment_status === 'completed' ||
+          ['confirmed', 'completed', 'accepted', 'preparing', 'ready_for_pickup', 'out_for_delivery', 'delivered'].includes(res.order_status)
+
+        if (isCompleted) {
           clearInterval(interval)
           if (res.mpesa_receipt_number) {
             setMpesaReceipt(res.mpesa_receipt_number)

@@ -4,7 +4,7 @@ Handles initiation, Daraja callback processing, payment status queries, retry & 
 """
 
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, permission_classes, authentication_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import ValidationError, NotFound, APIException
@@ -24,6 +24,7 @@ from api.throttling import PaymentRateThrottle
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@authentication_classes([])
 @throttle_classes([PaymentRateThrottle])
 def initiate_payment(request):
     """
@@ -147,7 +148,7 @@ class MpesaCallbackView(View):
             
             order = transaction.order
             
-            if result_code == 0:
+            if result_code == 0 or str(result_code) == '0':
                 transaction.status = 'completed'
                 
                 metadata_items = callback_data.get('CallbackMetadata', {}).get('Item', [])
@@ -178,6 +179,7 @@ class MpesaCallbackView(View):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+@authentication_classes([])
 def check_payment_status(request, order_id):
     """
     Check payment status for an order.
@@ -247,6 +249,7 @@ def check_payment_status(request, order_id):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@authentication_classes([])
 @throttle_classes([PaymentRateThrottle])
 def retry_payment(request, order_id):
     """

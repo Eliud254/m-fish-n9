@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { Metadata } from "next"
 import { MenuClient } from "./page.client"
 
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 }
 
 export default function MenuPage() {
-  return <MenuClient />
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center text-sm font-bold text-gray-500">Loading Menu...</div>}>
+      <MenuClient />
+    </Suspense>
+  )
 } 

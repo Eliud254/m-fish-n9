@@ -44,7 +44,7 @@ if not _allowed_hosts_raw and not DEBUG:
 ALLOWED_HOSTS = (
     [h.strip() for h in _allowed_hosts_raw.split(',') if h.strip()]
     if _allowed_hosts_raw
-    else ['localhost', '127.0.0.1']
+    else ['*'] if DEBUG else ['localhost', '127.0.0.1', '.ngrok-free.app', '.ngrok-free.dev', '.ngrok.io']
 )
 
 

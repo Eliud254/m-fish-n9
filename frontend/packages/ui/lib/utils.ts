@@ -22,7 +22,7 @@ export function formatPrice(price: number): string {
 export function getImageUrl(imagePath: string): string {
   // If it's a media file path, prepend the backend URL
   if (imagePath.startsWith('/media/')) {
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api'
     const backendUrl = apiBaseUrl.replace('/api', '')
     return `${backendUrl}${imagePath}`
   }
