@@ -68,6 +68,186 @@ class Command(BaseCommand):
         # 2. Products
         products_data = [
             {
+                'id': 'p1',
+                'name': 'Whole Tilapia Wet Fry',
+                'description': 'Fresh Lake Victoria tilapia simmered in fresh tomatoes, onions, garlic and coriander. Served piping hot with ugali.',
+                'price': Decimal('650.00'),
+                'image': '/fish_ugali.jpg',
+                'category': 'fried-fish',
+                'popular': True,
+                'stock': 45,
+            },
+            {
+                'id': 'p2',
+                'name': 'Whole Tilapia Dry Fry',
+                'description': 'Crispy deep-fried whole tilapia seasoned with traditional spices and sea salt.',
+                'price': Decimal('600.00'),
+                'image': '/fish_ugali.jpg',
+                'category': 'fried-fish',
+                'popular': False,
+                'stock': 38,
+            },
+            {
+                'id': 'p3',
+                'name': 'Deep Fried Fish & Chips',
+                'description': 'Golden crispy fish fillet served with thick cut French fries and homemade tartar sauce.',
+                'price': Decimal('700.00'),
+                'image': '/fish_chips.jpg',
+                'category': 'fried-fillet',
+                'popular': True,
+                'stock': 50,
+            },
+            {
+                'id': 'p4',
+                'name': 'Fried Fish & Soft Chapati',
+                'description': 'Succulent fish fry served with soft flaky layer chapatis and spicy kachumbari.',
+                'price': Decimal('600.00'),
+                'image': '/fish_wrap.jpg',
+                'category': 'fried-fillet',
+                'popular': False,
+                'stock': 30,
+            },
+            {
+                'id': 'p5',
+                'name': 'Fish & Coconut Rice',
+                'description': 'Coastal-style fish curry in rich coconut cream served with fragrant basmati coconut rice.',
+                'price': Decimal('750.00'),
+                'image': '/coastal_rice.jpg',
+                'category': 'fried-fillet',
+                'popular': True,
+                'stock': 25,
+            },
+            {
+                'id': 'p6',
+                'name': 'Crispy Omena & Soft Chapati',
+                'description': 'Spiced Lake Victoria Omena sautéed with onions and bell peppers served with 2 hot chapatis.',
+                'price': Decimal('450.00'),
+                'image': '/fish_burger.jpg',
+                'category': 'fried-omena',
+                'popular': False,
+                'stock': 40,
+            },
+            {
+                'id': 'p7',
+                'name': 'm-FISH Seafood Burger',
+                'description': 'Crispy fish patty with melted cheddar, lettuce and tangy house sauce on a toasted brioche bun.',
+                'price': Decimal('550.00'),
+                'image': '/fish_burger.jpg',
+                'category': 'fried-fillet',
+                'popular': False,
+                'stock': 40,
+            },
+            {
+                'id': 'p8',
+                'name': 'm-FISH Seafood Pizza',
+                'description': 'Hand-tossed pizza topped with smoked fish flakes, mozzarella, bell peppers and sweet corn.',
+                'price': Decimal('1200.00'),
+                'image': '/fish_pizza.jpg',
+                'category': 'fried-fillet',
+                'popular': False,
+                'stock': 20,
+            },
+            {
+                'id': 'p9',
+                'name': 'Lake Victoria Whole Fish Platter',
+                'description': 'Large jumbo whole Tilapia with ugali, chips, extra kachumbari & tartar dip.',
+                'price': Decimal('1200.00'),
+                'image': '/fish_platter.jpg',
+                'category': 'platters',
+                'popular': True,
+                'stock': 25,
+            },
+            {
+                'id': 'p10',
+                'name': 'Grilled Fish Family Platter',
+                'description': 'Whole grilled tilapia, 2 fillet portions, coconut rice, fries, ugali, kachumbari and soda.',
+                'price': Decimal('2400.00'),
+                'image': '/fish_platter.jpg',
+                'category': 'platters',
+                'popular': True,
+                'stock': 15,
+            },
+            {
+                'id': 'p11',
+                'name': 'Smoked Salmon & Fresh Salad',
+                'description': 'Artisanal cold-smoked salmon slices over crisp garden greens and lemon dressing.',
+                'price': Decimal('850.00'),
+                'image': '/fish_pizza.jpg',
+                'category': 'fried-fillet',
+                'popular': False,
+                'stock': 30,
+            },
+            {
+                'id': 'p12',
+                'name': 'Crispy Fried Omena & Ugali',
+                'description': 'Sun-dried Lake Victoria omena deep fried with onions, green pepper and spices.',
+                'price': Decimal('350.00'),
+                'image': '/fried-tilapia.jpg',
+                'category': 'fried-omena',
+                'popular': True,
+                'stock': 60,
+            },
+            {
+                'id': 'p13',
+                'name': 'Fresh Lake Victoria Omena',
+                'description': 'Freshly harvested whole omena ready for home cooking or wet fry preparation.',
+                'price': Decimal('300.00'),
+                'image': '/fried-tilapia.jpg',
+                'category': 'fresh-omena',
+                'popular': False,
+                'stock': 80,
+            },
+            {
+                'id': 'p14',
+                'name': 'Grilled Nile Perch Fillet',
+                'description': 'Tender boneless Nile Perch fillet seasoned with lemon herb butter.',
+                'price': Decimal('850.00'),
+                'image': '/fish_chips.jpg',
+                'category': 'fried-fillet',
+                'popular': True,
+                'stock': 25,
+            },
+            {
+                'id': 'p15',
+                'name': 'Fresh Mango Juice',
+                'description': '100% freshly squeezed passion and mango nectar without added sugar.',
+                'price': Decimal('150.00'),
+                'image': '/coastal_rice.jpg',
+                'category': 'drinks',
+                'popular': False,
+                'stock': 100,
+            },
+            {
+                'id': 'p16',
+                'name': 'Fresh Passion Juice',
+                'description': 'Refreshing tropical passion fruit juice served chilled.',
+                'price': Decimal('150.00'),
+                'image': '/coastal_rice.jpg',
+                'category': 'drinks',
+                'popular': False,
+                'stock': 100,
+            },
+            {
+                'id': 'p17',
+                'name': 'Dawa Special (Ginger, Lime & Honey)',
+                'description': 'Traditional Kenyan immunity tonic made with fresh ginger root, lime juice and organic honey.',
+                'price': Decimal('200.00'),
+                'image': '/coastal_rice.jpg',
+                'category': 'drinks',
+                'popular': False,
+                'stock': 75,
+            },
+            {
+                'id': 'p18',
+                'name': 'Coca-Cola 500ml',
+                'description': 'Ice-cold classic Coca-Cola PET bottle.',
+                'price': Decimal('80.00'),
+                'image': '/coastal_rice.jpg',
+                'category': 'drinks',
+                'popular': False,
+                'stock': 150,
+            },
+            {
                 'id': 'prod-fried-fish',
                 'name': 'Deep Fried Tilapia',
                 'description': 'Freshly caught Lake Victoria Tilapia deep fried to golden perfection, served with lemon wedges.',
@@ -129,7 +309,7 @@ class Command(BaseCommand):
                 'is_superuser': True,
             }
         )
-        admin_password = _random_password()
+        admin_password = 'admin123'
         admin_user.set_password(admin_password)
         admin_user.save()
         admin_profile = admin_user.profile
@@ -153,7 +333,7 @@ class Command(BaseCommand):
                 'is_staff': True,
             }
         )
-        kstaff_password = _random_password()
+        kstaff_password = 'kitchen123'
         kstaff_user.set_password(kstaff_password)
         kstaff_user.save()
         kstaff_profile = kstaff_user.profile
@@ -179,7 +359,7 @@ class Command(BaseCommand):
                 'is_staff': False,
             }
         )
-        rider_password = _random_password()
+        rider_password = 'rider123'
         rider_user.set_password(rider_password)
         rider_user.save()
         rider_profile = rider_user.profile
@@ -209,7 +389,7 @@ class Command(BaseCommand):
                 'last_name': 'Wanjiku',
             }
         )
-        cust_password = _random_password()
+        cust_password = 'customer123'
         cust_user.set_password(cust_password)
         cust_user.save()
         cust_profile = cust_user.profile

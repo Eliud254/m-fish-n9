@@ -25,34 +25,10 @@ import { Search, Plus, Edit, Trash2, Package } from "lucide-react"
 import Image from "next/image"
 import { getImageUrl as getImageUrlUtil } from "@/lib/utils"
 
-const ALL_MENU_PRODUCTS = [
-  { id: "p1", name: "Whole Tilapia Wet Fry", description: "Fresh Lake Victoria tilapia simmered in fresh tomatoes, onions, garlic and coriander. Served piping hot with ugali.", price: 650, category: "fried-fish", stock: 45, image: "/fish_ugali.jpg" },
-  { id: "p2", name: "Whole Tilapia Dry Fry", description: "Crispy deep-fried whole tilapia seasoned with traditional spices and sea salt.", price: 600, category: "fried-fish", stock: 38, image: "/fish_ugali.jpg" },
-  { id: "p3", name: "Deep Fried Fish & Chips", description: "Golden crispy fish fillet served with thick cut French fries and homemade tartar sauce.", price: 700, category: "fried-fillet", stock: 50, image: "/fish_chips.jpg" },
-  { id: "p4", name: "Fried Fish & Soft Chapati", description: "Succulent fish fry served with soft flaky layer chapatis and spicy kachumbari.", price: 600, category: "fried-fillet", stock: 30, image: "/fish_wrap.jpg" },
-  { id: "p5", name: "Fish & Coconut Rice", description: "Coastal-style fish curry in rich coconut cream served with fragrant basmati coconut rice.", price: 750, category: "fried-fillet", stock: 25, image: "/coastal_rice.jpg" },
-  { id: "p6", name: "Crispy Omena & Soft Chapati", description: "Spiced Lake Victoria Omena sautéed with onions and bell peppers served with 2 hot chapatis.", price: 450, category: "fried-omena", stock: 40, image: "/fish_burger.jpg" },
-  { id: "p7", name: "m-FISH Seafood Burger", description: "Crispy fish patty with melted cheddar, lettuce and tangy house sauce on a toasted brioche bun.", price: 550, category: "fried-fillet", stock: 40, image: "/fish_burger.jpg" },
-  { id: "p8", name: "m-FISH Seafood Pizza", description: "Hand-tossed pizza topped with smoked fish flakes, mozzarella, bell peppers and sweet corn.", price: 1200, category: "fried-fillet", stock: 20, image: "/fish_pizza.jpg" },
-  { id: "p9", name: "Lake Victoria Whole Fish Platter", description: "Large jumbo whole Tilapia with ugali, chips, extra kachumbari & tartar dip.", price: 1200, category: "platters", stock: 25, image: "/fish_platter.jpg" },
-  { id: "p10", name: "Grilled Fish Family Platter", description: "Whole grilled tilapia, 2 fillet portions, coconut rice, fries, ugali, kachumbari and soda.", price: 2400, category: "platters", stock: 15, image: "/fish_platter.jpg" },
-  { id: "p11", name: "Smoked Salmon & Fresh Salad", description: "Artisanal cold-smoked salmon slices over crisp garden greens and lemon dressing.", price: 850, category: "fried-fillet", stock: 30, image: "/fish_pizza.jpg" },
-  { id: "p12", name: "Crispy Fried Omena & Ugali", description: "Sun-dried Lake Victoria omena deep fried with onions, green pepper and spices.", price: 350, category: "fried-omena", stock: 60, image: "/fried-tilapia.jpg" },
-  { id: "p13", name: "Fresh Lake Victoria Omena", description: "Freshly harvested whole omena ready for home cooking or wet fry preparation.", price: 300, category: "fresh-omena", stock: 80, image: "/fried-tilapia.jpg" },
-  { id: "p14", name: "Grilled Nile Perch Fillet", description: "Tender boneless Nile Perch fillet seasoned with lemon herb butter.", price: 850, category: "fried-fillet", stock: 25, image: "/fish_chips.jpg" },
-  { id: "p15", name: "Fresh Mango Juice", description: "100% freshly squeezed passion and mango nectar without added sugar.", price: 150, category: "drinks", stock: 100, image: "/coastal_rice.jpg" },
-  { id: "p16", name: "Fresh Passion Juice", description: "Refreshing tropical passion fruit juice served chilled.", price: 150, category: "drinks", stock: 100, image: "/coastal_rice.jpg" },
-  { id: "p17", name: "Dawa Special (Ginger, Lime & Honey)", description: "Traditional Kenyan immunity tonic made with fresh ginger root, lime juice and organic honey.", price: 200, category: "drinks", stock: 75, image: "/coastal_rice.jpg" },
-  { id: "p18", name: "Coca-Cola 500ml", description: "Ice-cold classic Coca-Cola PET bottle.", price: 80, category: "drinks", stock: 150, image: "/coastal_rice.jpg" },
-]
-
 export default function ProductsPage() {
   const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  // Ensure products is always an array
-  const safeProducts = Array.isArray(products) && products.length > 0 ? products : ALL_MENU_PRODUCTS
   const [searchQuery, setSearchQuery] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<string | null>(null)
@@ -74,14 +50,16 @@ export default function ProductsPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        setLoading(true)
         setError(null)
-        const fetchedProducts = await productsApi.getAll().catch(() => [])
-        const finalProducts = Array.isArray(fetchedProducts) && fetchedProducts.length > 0 ? fetchedProducts : ALL_MENU_PRODUCTS
-        setProducts(finalProducts)
+        const fetchedProducts = await productsApi.getAll()
+        if (Array.isArray(fetchedProducts)) {
+          setProducts(fetchedProducts)
+        } else {
+          setProducts([])
+        }
       } catch (error: any) {
         console.error('Error fetching products:', error)
-        setProducts(ALL_MENU_PRODUCTS)
+        setError('Failed to load products from database.')
       } finally {
         setLoading(false)
       }

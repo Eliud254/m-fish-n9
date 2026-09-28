@@ -46,25 +46,7 @@ export interface KitchenData {
   capacity: number
 }
 
-export const DUMMY_ORDERS: Order[] = [
-  {
-    id: "ORD-100001",
-    customer: "Jane Wanjiku",
-    email: "customer@mfish.com",
-    phone: "+254712345678",
-    items: [{ id: "prod-fried-fish", name: "Deep Fried Tilapia", quantity: 2, price: 500 }],
-    subtotal: 1000,
-    delivery_fee: 100,
-    total: 1100,
-    status: "pending",
-    payment_status: "completed",
-    date: new Date(Date.now() - 10 * 60000).toISOString(),
-    address: "Westlands, Ring Road, Nairobi",
-    delivery_zone: "Westlands",
-    payment_method: "mpesa",
-    assigned_kitchen: "Nairobi Central Kitchen",
-  },
-]
+export const DUMMY_ORDERS: Order[] = []
 
 export const RIDERS: RiderData[] = []
 export const KITCHENS: KitchenData[] = []

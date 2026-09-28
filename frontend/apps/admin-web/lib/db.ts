@@ -69,35 +69,7 @@ let productsStore: Product[] = [
   },
 ]
 
-let customersStore: Customer[] = [
-  {
-    id: "cust-1",
-    name: "Jane Wanjiku",
-    email: "customer@mfish.com",
-    phone: "+254712345678",
-    ordersCount: 5,
-    totalSpent: 4500,
-    createdAt: new Date(Date.now() - 30 * 86400000).toISOString(),
-  },
-  {
-    id: "cust-2",
-    name: "Kevin Omondi",
-    email: "kevin@example.com",
-    phone: "+254722334455",
-    ordersCount: 3,
-    totalSpent: 2400,
-    createdAt: new Date(Date.now() - 15 * 86400000).toISOString(),
-  },
-  {
-    id: "cust-3",
-    name: "Mary Muthoni",
-    email: "mary@example.com",
-    phone: "+254733445566",
-    ordersCount: 2,
-    totalSpent: 1200,
-    createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-]
+let customersStore: Customer[] = []
 
 // Orders
 export function getOrders(): Order[] {
