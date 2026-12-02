@@ -1,32 +1,47 @@
-FROM node:18-alpine AS base
+FROM node:22-alpine AS base
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN apk add --no-cache libc6-compat \
+    && corepack enable \
+    && corepack prepare pnpm@10.9.0 --activate
 
-# This Dockerfile can build any of the 4 Next.js apps by passing the APP_NAME arg.
-# e.g., docker build --build-arg APP_NAME=admin-web -t mfish-admin-web .
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# Copy workspace packages
-COPY frontend/ ./frontend/
-# Install dependencies using pnpm
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
 
-# Build the specific app
-ARG APP_NAME
-RUN cd frontend/apps/${APP_NAME} && pnpm build
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_OUTPUT_STANDALONE=true \
+    NEXT_TELEMETRY_DISABLED=1
 
-FROM base AS runner
+RUN pnpm build
+
+FROM node:22-alpine AS runner
 WORKDIR /app
-ENV NODE_ENV production
-ARG APP_NAME
 
-# Next.js standalone output must be enabled in next.config.js for this to work perfectly,
-# but we'll copy standard build output for now.
-COPY --from=builder /app/frontend/apps/${APP_NAME}/public ./public
-COPY --from=builder /app/frontend/apps/${APP_NAME}/.next ./.next
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/frontend/apps/${APP_NAME}/package.json ./package.json
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME="0.0.0.0"
+
+RUN addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nextjs
+
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
 
 EXPOSE 3000
-CMD ["npm", "start"]
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+    CMD node -e "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
+CMD ["node", "server.js"]

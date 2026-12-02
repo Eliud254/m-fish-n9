@@ -1,9 +1,0 @@
-{
-  "name": "@mfish/types",
-  "version": "0.1.0",
-  "private": true,
-  "main": "index.ts",
-  "devDependencies": {
-    "typescript": "^5"
-  }
-}

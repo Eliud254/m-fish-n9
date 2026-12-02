@@ -1,144 +1,101 @@
 # M-Fish Django Backend
 
-Django REST API backend for the M-Fish e-commerce platform.
+A modern, production-grade Django REST Framework backend powering the **M-Fish** platform across all apps:
+- `admin-web` (Administration, analytics, orders, menu, inventory, finance)
+- `customer-web` (Customer storefront, menu browsing, ordering, payments)
+- `kitchen-web` (Kitchen display system, queue management, order preparation)
+- `rider-pwa` (Rider delivery management, live location updates, earnings)
 
-## Setup Instructions
+---
 
-### 1. Create Virtual Environment
+## 🚀 Quick Start
 
+### 1. Requirements
+Ensure Python 3.10+ is installed on your machine.
+
+### 2. Run Migrations & Seed Database
 ```bash
 cd backend
-python -m venv venv
-
-# On Windows
-venv\Scripts\activate
-
-# On macOS/Linux
-source venv/bin/activate
-```
-
-### 2. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Run Migrations
-
-```bash
-python manage.py makemigrations
 python manage.py migrate
+python manage.py seed_data
 ```
 
-### 4. Create Superuser (Admin)
-
+### 3. Start the Development Server
 ```bash
-python manage.py createsuperuser
+python manage.py runserver 8000
 ```
+The API is available at `http://127.0.0.1:8000/api/` and the Django Admin panel at `http://127.0.0.1:8000/admin/`.
 
-Use these credentials:
-- Email: `admin@mfish.com`
-- Password: `admin123` (or your choice)
+---
 
-### 5. Load Initial Data (Optional)
+## 👥 Default Seed Accounts
 
-Create a management command or use Django admin to add initial products:
-- Fried Fish (KSh 500)
-- Fried Omena (KSh 200)
-- Fresh Omena (KSh 150)
-- Fried Fillet (KSh 500)
+| Role | Email / Identifier | Password | Notes |
+|---|---|---|---|
+| **Admin** | `admin@mfish.com` | `admin123` | Full access to Admin web & Django admin |
+| **Kitchen Staff** | `kitchen_staff` | `kitchen123` | Kitchen web queue and order prep |
+| **Rider** | `rider_user` | `rider123` | Rider PWA delivery & location tracking |
+| **Customer** | `customer@mfish.com` | `customer123` | Storefront orders & loyalty points |
 
-### 6. Run Development Server
+---
 
-```bash
-# Windows (PowerShell / CMD)
-.\venv\Scripts\python manage.py runserver
+## 📡 API Endpoints Overview
 
-# Linux / Mac
-./venv/bin/python manage.py runserver
-```
+### Authentication
+- `POST /api/auth/token/` - JWT login (returns `{ access, refresh, user }`)
+- `POST /api/auth/token/refresh/` - Refresh JWT access token
+- `POST /api/auth/register/` - Register new customer account
+- `GET /api/auth/me/` - Retrieve authenticated user profile
+- `POST /api/auth/staff-token/` - Quick login for staff (kitchen/rider)
 
-The API will be available at `http://localhost:8000/api/`
-
-## API Endpoints
-
-### Products
-
-- `GET /api/products/` - List all products
-  - Query params: `?category=fried-fish&search=fish`
-- `GET /api/products/{id}/` - Get single product
-- `POST /api/products/` - Create product
-- `PUT /api/products/{id}/` - Update product
-- `DELETE /api/products/{id}/` - Delete product
+### Products & Menu
+- `GET, POST /api/products/` - List/create products (supports multipart image uploads & search/category filters)
+- `GET, PUT, PATCH, DELETE /api/products/<id>/` - Detail/edit/delete product
+- `GET /api/menu/daily/` - Daily specials
+- `GET /api/menu/featured/` - Featured menu items
+- `PATCH /api/menu/<id>/availability/` - Toggle product availability
+- `POST /api/menu/reorder/` - Reorder menu categories/items
 
 ### Orders
+- `GET, POST /api/orders/` - List & create orders with line items
+- `GET, PUT, PATCH /api/orders/<id>/` - Order details
+- `PUT, PATCH /api/orders/<id>/update_status/` - Transition order status (`PREPARING`, `READY_FOR_PICKUP`, `DELIVERED`, etc.)
+- `POST /api/orders/<id>/cancel/` - Cancel order with reason
 
-- `GET /api/orders/` - List all orders
-  - Query params: `?status=pending&search=john`
-- `GET /api/orders/{id}/` - Get single order
-- `POST /api/orders/` - Create order
-- `PUT /api/orders/{id}/` - Update order
-- `PUT /api/orders/{id}/update_status/` - Update order status
-- `DELETE /api/orders/{id}/` - Delete order
+### Kitchen Management
+- `GET /api/kitchens/my_kitchen/` - Current kitchen hub information
+- `GET /api/kitchens/queue/` - Live incoming order queue
+- `POST /api/kitchens/orders/<id>/accept/` - Accept incoming order
+- `POST /api/kitchens/orders/<id>/prepare/` - Start preparing order
+- `POST /api/kitchens/orders/<id>/ready/` - Mark order ready for pickup
 
-### Customers
+### Rider & Delivery
+- `GET /api/riders/me/` - Current rider status
+- `POST /api/riders/toggle_online/` - Go online/offline
+- `POST /api/riders/update_location/` - Push GPS coordinates
+- `GET /api/riders/available_deliveries/` - Deliveries ready for assignment
+- `POST /api/riders/deliveries/<id>/accept/` - Accept delivery
+- `POST /api/riders/deliveries/<id>/pickup/` - Pick up order from kitchen
+- `POST /api/riders/deliveries/<id>/deliver/` - Mark order delivered
 
-- `GET /api/customers/` - List all customers
-  - Query params: `?search=john`
-- `GET /api/customers/{id}/` - Get single customer
+### Payments & M-Pesa
+- `POST /api/payments/initiate/` - Initiate M-Pesa STK push
+- `GET /api/payments/status/<order_id>/` - Poll payment status
+- `POST /api/payments/retry/<order_id>/` - Retry payment
+- `POST /api/payments/mpesa-callback/` - Safaricom Daraja callback handler
 
-### Analytics
+### Inventory & Operations
+- `GET, POST /api/inventory/` - Inventory stock list
+- `POST /api/inventory/<id>/add_stock/` - Restock
+- `POST /api/inventory/<id>/remove_stock/` - Record usage
+- `POST /api/inventory/<id>/adjust/` - Audit adjustment
+- `POST /api/inventory/<id>/waste/` - Record waste
+- `GET /api/inventory/summary/` - Total items, low stock alerts, value
 
-- `GET /api/analytics/stats/` - Get analytics statistics
-
-## Example API Requests
-
-### Create Order
-
-```bash
-curl -X POST http://localhost:8000/api/orders/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "customer": "John Doe",
-    "phone": "+254712345678",
-    "email": "john@example.com",
-    "items": [
-      {
-        "name": "Fried Fish",
-        "quantity": 2,
-        "price": 500
-      }
-    ],
-    "subtotal": 1000,
-    "deliveryFee": 70,
-    "address": "123 Main St, Kasarani",
-    "deliveryZone": "Kasarani",
-    "paymentMethod": "mpesa"
-  }'
-```
-
-### Update Order Status
-
-```bash
-curl -X PUT http://localhost:8000/api/orders/ORD-123456/update_status/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "status": "processing"
-  }'
-```
-
-## Database
-
-The project uses SQLite by default (for development). For production, update `settings.py` to use PostgreSQL or MySQL.
-
-## CORS
-
-CORS is configured to allow requests from `http://localhost:3000` (Next.js frontend). Update `CORS_ALLOWED_ORIGINS` in `settings.py` for production.
-
-## Next Steps
-
-1. Connect the Next.js frontend to this Django API
-2. Replace localStorage calls with API calls
-3. Add authentication/authorization for admin routes
-4. Set up proper database for production
-5. Add environment variables for sensitive data
+### Analytics, Finance & Customer Support
+- `GET /api/analytics/stats/` - Revenue, active orders, top products
+- `GET, POST /api/rider-payouts/` - Rider payouts and finance
+- `GET, POST /api/loyalty/` - Customer loyalty points and tiers
+- `GET, POST /api/promotions/` - Manage promo codes & validate discounts
+- `GET, POST /api/support-tickets/` - Customer support tickets
+- `GET /api/audit-logs/` - Security and audit trails

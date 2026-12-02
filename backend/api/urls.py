@@ -1,47 +1,57 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
-    ProductViewSet, OrderViewSet, CustomerViewSet, AnalyticsViewSet,
-    KitchenViewSet, RiderViewSet, PromotionViewSet, RiderPayoutViewSet,
-    AuditLogViewSet, PaymentTransactionViewSet, LoyaltyAccountViewSet, SupportTicketViewSet,
+    login_view, staff_token_view, register_view, me_view,
+    ProductViewSet, menu_daily, menu_featured, menu_list_by_type,
+    menu_update_availability, menu_set_featured, menu_reorder, menu_create_promotion,
+    OrderViewSet, CustomerViewSet, KitchenViewSet, RiderViewSet,
+    InventoryViewSet, initiate_payment, payment_status, retry_payment,
+    cancel_payment, mpesa_callback, analytics_stats, RiderPayoutViewSet,
+    LoyaltyViewSet, PromotionViewSet, SupportTicketViewSet, AuditLogViewSet
 )
-from .views.payments import initiate_payment, check_payment_status, MpesaCallbackView, retry_payment, cancel_payment
-from .views.auth import admin_token_obtain, staff_token_obtain, me, logout, token_refresh
 
 router = DefaultRouter()
 router.register(r'products', ProductViewSet, basename='product')
 router.register(r'orders', OrderViewSet, basename='order')
 router.register(r'customers', CustomerViewSet, basename='customer')
-router.register(r'analytics', AnalyticsViewSet, basename='analytics')
 router.register(r'kitchens', KitchenViewSet, basename='kitchen')
 router.register(r'riders', RiderViewSet, basename='rider')
-router.register(r'promotions', PromotionViewSet, basename='promotion')
+router.register(r'inventory', InventoryViewSet, basename='inventory')
 router.register(r'rider-payouts', RiderPayoutViewSet, basename='rider-payout')
-router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
-router.register(r'payment-transactions', PaymentTransactionViewSet, basename='payment-transaction')
-router.register(r'loyalty', LoyaltyAccountViewSet, basename='loyalty')
+router.register(r'loyalty', LoyaltyViewSet, basename='loyalty')
+router.register(r'promotions', PromotionViewSet, basename='promotion')
 router.register(r'support-tickets', SupportTicketViewSet, basename='support-ticket')
+router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
 
 urlpatterns = [
+    # Auth endpoints
+    path('auth/token/', login_view, name='token_obtain_pair'),
+    path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('auth/staff-token/', staff_token_view, name='staff_token'),
+    path('auth/register/', register_view, name='register'),
+    path('auth/me/', me_view, name='me'),
+
+    # Menu specific endpoints
+    path('menu/', menu_list_by_type, name='menu_by_type'),
+    path('menu/daily/', menu_daily, name='menu_daily'),
+    path('menu/featured/', menu_featured, name='menu_featured'),
+    path('menu/<uuid:pk>/availability/', menu_update_availability, name='menu_availability'),
+    path('menu/<uuid:pk>/featured/', menu_set_featured, name='menu_featured_update'),
+    path('menu/reorder/', menu_reorder, name='menu_reorder'),
+    path('menu/promotions/', menu_create_promotion, name='menu_promotions'),
+
+    # Payments endpoints
+    path('payments/initiate/', initiate_payment, name='initiate_payment'),
+    path('payments/status/<uuid:order_id>/', payment_status, name='payment_status'),
+    path('payments/retry/<uuid:order_id>/', retry_payment, name='retry_payment'),
+    path('payments/cancel/', cancel_payment, name='cancel_payment'),
+    path('payments/mpesa-callback/', mpesa_callback, name='mpesa_callback'),
+
+    # Analytics endpoints
+    path('analytics/stats/', analytics_stats, name='analytics_stats'),
+
+    # Router endpoints
     path('', include(router.urls)),
-
-    # ── Authentication ──────────────────────────────────────────────────────
-    # Admin login (role=ADMIN only)
-    path('auth/token/', admin_token_obtain, name='auth-token-obtain'),
-    # Kitchen / rider login (role=KITCHEN_STAFF or RIDER)
-    path('auth/staff-token/', staff_token_obtain, name='auth-staff-token-obtain'),
-    # Token refresh (standard SimpleJWT)
-    path('auth/token/refresh/', token_refresh, name='auth-token-refresh'),
-    # Current user info
-    path('auth/me/', me, name='auth-me'),
-    # Logout (client-side; server just confirms)
-    path('auth/logout/', logout, name='auth-logout'),
-
-    # ── Payment ─────────────────────────────────────────────────────────────
-    path('payments/initiate/', initiate_payment, name='initiate-payment'),
-    path('payments/status/<str:order_id>/', check_payment_status, name='check-payment-status'),
-    path('payments/retry/<str:order_id>/', retry_payment, name='retry-payment'),
-    path('payments/cancel/<str:order_id>/', cancel_payment, name='cancel-payment'),
-    path('payments/mpesa-callback/', MpesaCallbackView.as_view(), name='mpesa-callback'),
 ]
