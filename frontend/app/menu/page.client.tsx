@@ -134,12 +134,11 @@ const SIGNATURE_SPECIALS = [
 ]
 
 const DRINKS = [
-  { id: "d1", name: "Fresh Mango Juice", price: 150, desc: "Cold-pressed seasonal mango, 350ml" },
-  { id: "d2", name: "Fresh Passion Juice", price: 150, desc: "Pressed passion fruit over ice, 350ml" },
-  { id: "d3", name: "Tamarind Cooler", price: 130, desc: "Sweet and tangy coastal tamarind drink" },
-  { id: "d4", name: "Ginger Lemon Dawa", price: 180, desc: "Fresh ginger, lime, and honey" },
-  { id: "d5", name: "Sprite / Fanta / Coke", price: 100, desc: "Chilled 500ml bottle" },
-  { id: "d6", name: "Still Mineral Water", price: 60, desc: "Chilled 500ml bottle" },
+  { id: "d1", name: "Fresh Mango Juice", price: 150, desc: "Cold-pressed seasonal mango, 350ml", image: "/drinks/mango-juice.jpg" },
+  { id: "d2", name: "Fresh Passion Juice", price: 150, desc: "Pressed passion fruit over ice, 350ml", image: "/drinks/passion-juice.jpg" },
+  { id: "d3", name: "Tamarind Cooler", price: 130, desc: "Sweet and tangy coastal tamarind drink", image: "/drinks/tamarind-cooler.jpg" },
+  { id: "d5", name: "Sprite / Fanta / Coke", price: 100, desc: "Chilled 500ml bottle", image: "/drinks/soda.jpg" },
+  { id: "d6", name: "Still Mineral Water", price: 60, desc: "Chilled 500ml bottle", image: "/drinks/mineral-water.jpg" },
 ]
 
 function MenuContent() {
@@ -238,7 +237,7 @@ function MenuContent() {
       id: drink.id,
       name: drink.name,
       price: drink.price,
-      image: "/coastal_rice.jpg",
+      image: drink.image,
       description: drink.desc,
     })
     setAddedDrinkId(drink.id)
@@ -628,34 +627,58 @@ function MenuContent() {
               <h2 className="text-lg font-bold text-gray-950">
                 Drinks &amp; refreshments
               </h2>
-              <div className="bg-white rounded-2xl border border-stone-200/90 divide-y divide-stone-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredDrinks.map((drink) => {
                   const justAdded = addedDrinkId === drink.id
                   return (
                     <div
                       key={drink.id}
-                      className="px-5 py-4 flex items-center justify-between gap-4"
+                      onClick={() => handleQuickAddDrink(drink)}
+                      className="group flex flex-col bg-white rounded-2xl border border-stone-200/90 hover:border-stone-400 transition-colors cursor-pointer overflow-hidden"
                     >
-                      <div>
-                        <h3 className="text-sm font-bold text-gray-950">{drink.name}</h3>
-                        <p className="text-xs text-gray-500 mt-0.5">{drink.desc}</p>
-                      </div>
-                      <div className="flex items-center gap-4 shrink-0">
-                        <span className="text-sm font-bold text-gray-950 tabular-nums">
-                          KSh {drink.price}
-                        </span>
+                      <div className="relative w-full aspect-[4/3] bg-stone-100 overflow-hidden">
+                        <Image
+                          src={drink.image}
+                          alt={drink.name}
+                          fill
+                          className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
                         <button
                           type="button"
-                          onClick={() => handleQuickAddDrink(drink)}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1 ${
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleQuickAddDrink(drink)
+                          }}
+                          aria-label={`Add ${drink.name}`}
+                          className={`absolute bottom-3 right-3 w-9 h-9 rounded-full border shadow-sm flex items-center justify-center transition-colors ${
                             justAdded
-                              ? "bg-gray-950 text-white"
-                              : "bg-[#FCF9F2] border border-stone-300 hover:border-[#EA3E28] hover:text-[#EA3E28] text-gray-900"
+                              ? "bg-gray-950 text-white border-gray-950"
+                              : "bg-white text-gray-900 border-stone-200 hover:bg-[#EA3E28] hover:text-white hover:border-[#EA3E28]"
                           }`}
                         >
-                          {!justAdded && <Plus className="w-3.5 h-3.5" />}
-                          <span>{justAdded ? "Added" : "Add"}</span>
+                          <Plus className="h-4 w-4" />
                         </button>
+                      </div>
+
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                          <h3 className="text-base font-bold text-gray-950 leading-snug group-hover:text-[#EA3E28] transition-colors">
+                            {drink.name}
+                          </h3>
+                          <p className="text-xs text-gray-600 mt-1 line-clamp-2 leading-relaxed">
+                            {drink.desc}
+                          </p>
+                        </div>
+
+                        <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
+                          <span className="text-sm font-bold text-gray-950 tabular-nums">
+                            KSh {drink.price}
+                          </span>
+                          <span className={`text-xs font-semibold ${justAdded ? "text-gray-950" : "text-[#EA3E28]"}`}>
+                            {justAdded ? "Added" : "Add to cart"}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )

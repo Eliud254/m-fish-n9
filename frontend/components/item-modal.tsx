@@ -18,12 +18,12 @@ export const CHOICES_OF_SIDE = [
 ]
 
 export const BEVERAGES = [
-  { id: "none", label: "No drink", price: 0 },
-  { id: "sprite", label: "Sprite 500ml", price: 100 },
-  { id: "fanta", label: "Fanta Orange 500ml", price: 100 },
-  { id: "mango", label: "Fresh mango juice", price: 150 },
-  { id: "passion", label: "Fresh passion juice", price: 150 },
-  { id: "water", label: "Still water 500ml", price: 50 },
+  { id: "none", label: "No drink", price: 0, image: null as string | null },
+  { id: "mango", label: "Fresh mango juice", price: 150, image: "/drinks/mango-juice.jpg" },
+  { id: "passion", label: "Fresh passion juice", price: 150, image: "/drinks/passion-juice.jpg" },
+  { id: "tamarind", label: "Tamarind cooler", price: 130, image: "/drinks/tamarind-cooler.jpg" },
+  { id: "soda", label: "Sprite / Fanta / Coke", price: 100, image: "/drinks/soda.jpg" },
+  { id: "water", label: "Still water 500ml", price: 60, image: "/drinks/mineral-water.jpg" },
 ]
 
 export const PREP_CONDIMENTS = [
@@ -274,7 +274,7 @@ export function ItemModal({ item, onClose, onAdd }: ItemModalProps) {
               <span className="text-xs text-gray-500">Optional</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {BEVERAGES.map((drink) => {
                 const isSelected = selectedDrink.id === drink.id
                 return (
@@ -282,16 +282,29 @@ export function ItemModal({ item, onClose, onAdd }: ItemModalProps) {
                     key={drink.id}
                     type="button"
                     onClick={() => setSelectedDrink(drink)}
-                    className={`px-3 py-2.5 rounded-lg border text-left transition-colors ${
+                    className={`p-2.5 rounded-xl border text-left transition-colors flex items-center gap-3 ${
                       isSelected
                         ? "border-[#EA3E28] bg-red-50/40 text-gray-950"
                         : "border-stone-200 hover:border-stone-400 text-gray-700"
                     }`}
                   >
-                    <span className="block text-xs font-semibold truncate">{drink.label}</span>
-                    <span className="block text-[11px] text-gray-500 mt-0.5 tabular-nums">
-                      {drink.price > 0 ? `+KSh ${drink.price}` : "No charge"}
-                    </span>
+                    {drink.image && (
+                      <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-stone-100 shrink-0 border border-stone-200/80">
+                        <Image
+                          src={drink.image}
+                          alt={drink.label}
+                          fill
+                          className="object-cover"
+                          sizes="40px"
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <span className="block text-xs font-semibold truncate">{drink.label}</span>
+                      <span className="block text-[11px] text-gray-500 mt-0.5 tabular-nums">
+                        {drink.price > 0 ? `+KSh ${drink.price}` : "No charge"}
+                      </span>
+                    </div>
                   </button>
                 )
               })}

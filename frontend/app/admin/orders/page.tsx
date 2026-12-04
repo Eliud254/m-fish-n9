@@ -11,8 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { ordersApi } from "@/lib/api"
-import { getZoneColor } from "@/lib/dummy-data"
+import { ordersApi, kitchenApi } from "@/lib/api"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatKES(amount: number) {
@@ -95,6 +94,7 @@ const STATUS_TABS = [
 
 export default function OrdersPage() {
   const [allOrders, setAllOrders] = useState<any[]>([])
+  const [kitchens, setKitchens] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [tab, setTab] = useState("all")
@@ -103,8 +103,12 @@ export default function OrdersPage() {
 
   const fetchOrders = useCallback(async () => {
     try {
-      const data = await ordersApi.getAll()
+      const [data, kList] = await Promise.all([
+        ordersApi.getAll(),
+        kitchenApi.getAll().catch(() => []),
+      ])
       setAllOrders(Array.isArray(data) ? data : [])
+      setKitchens(Array.isArray(kList) ? kList : [])
     } catch (err) {
       console.error("Failed to fetch orders:", err)
       setAllOrders([])
@@ -239,7 +243,7 @@ export default function OrdersPage() {
                       <span className="font-bold text-gray-900">{order.id}</span>
                       <StatusBadge status={order.status} />
                       {order.delivery_zone && (
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${getZoneColor(order.delivery_zone)}`}>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border bg-gray-50 text-gray-700 border-gray-200">
                           <MapPin className="h-2.5 w-2.5" />{order.delivery_zone}
                         </span>
                       )}
@@ -368,7 +372,7 @@ export default function OrdersPage() {
                 <div>
                   <p className="text-[10px] text-gray-500 mb-0.5">Delivery Area</p>
                   {viewingOrder.delivery_zone ? (
-                    <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full border ${getZoneColor(viewingOrder.delivery_zone)}`}>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full border bg-gray-50 text-gray-700 border-gray-200">
                       <MapPin className="h-3 w-3" />{viewingOrder.delivery_zone}
                     </span>
                   ) : <p className="text-sm text-gray-400">Unknown</p>}
@@ -414,8 +418,9 @@ export default function OrdersPage() {
                       <SelectTrigger className="text-sm"><SelectValue placeholder="Select Kitchen" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Unassigned</SelectItem>
-                        <SelectItem value="Nairobi Central Kitchen">Nairobi Central Kitchen</SelectItem>
-                        <SelectItem value="Westlands Hub Kitchen">Westlands Hub Kitchen</SelectItem>
+                        {kitchens.map((k: any) => (
+                          <SelectItem key={k.id} value={k.name}>{k.name}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>

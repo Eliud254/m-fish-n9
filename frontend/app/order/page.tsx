@@ -99,16 +99,19 @@ function TrackOrderContent() {
       setError(null)
 
       try {
-        const allOrders = await ordersApi.getAll().catch(() => [])
+        const cleanTerm = term.replace(/^#/, "")
+        const allOrders = await ordersApi.getAll(cleanTerm ? { search: cleanTerm } : undefined).catch(() => [])
         const orderList = Array.isArray(allOrders) ? allOrders : []
         setRecentOrders(orderList)
 
-        if (term) {
-          const termLower = term.toLowerCase().replace("#", "")
+        if (cleanTerm) {
+          const termLower = cleanTerm.toLowerCase()
           const found = orderList.find(
             (o: any) =>
               String(o.id).toLowerCase() === termLower ||
+              String(o.id).toLowerCase().startsWith(termLower) ||
               (o.phone && String(o.phone).includes(termLower)) ||
+              (o.deliveryAddress?.phone && String(o.deliveryAddress.phone).includes(termLower)) ||
               (typeof o.customer === "string" && o.customer.toLowerCase().includes(termLower))
           )
 
@@ -177,9 +180,19 @@ function TrackOrderContent() {
   const currentStep = selectedOrder ? getStepIndex(selectedOrder.status) : 0
   const isCancelled = String(selectedOrder?.status || "").toLowerCase() === "cancelled"
   const riderPhone = selectedOrder ? getRiderPhone(selectedOrder.rider || selectedOrder.assigned_rider) : null
+  const deliveryAddressObj = selectedOrder?.deliveryAddress || selectedOrder?.delivery_address
   const deliveryAddressText = selectedOrder
-    ? formatDeliveryAddress(selectedOrder.deliveryAddress || selectedOrder.delivery_address || selectedOrder.address)
+    ? formatDeliveryAddress(deliveryAddressObj || selectedOrder.address)
     : ""
+  const orderCustomerName =
+    typeof selectedOrder?.customer === "string"
+      ? selectedOrder.customer
+      : selectedOrder?.customer?.user?.name || deliveryAddressObj?.customerName || ""
+  const orderCustomerPhone =
+    selectedOrder?.phone ||
+    selectedOrder?.customer?.user?.phone ||
+    deliveryAddressObj?.phone ||
+    ""
 
   return (
     <div className="min-h-screen bg-[#FCF9F2] text-gray-900 flex flex-col">
@@ -383,9 +396,7 @@ function TrackOrderContent() {
                       </span>
                     </div>
                     <h2 className="text-xl font-bold text-gray-950 mt-2">
-                      {typeof selectedOrder.customer === "string" && selectedOrder.customer
-                        ? `Order for ${selectedOrder.customer}`
-                        : "Order status"}
+                      {orderCustomerName ? `Order for ${orderCustomerName}` : "Order status"}
                     </h2>
                   </div>
 
@@ -502,10 +513,10 @@ function TrackOrderContent() {
                       <span>Delivery destination</span>
                     </div>
                     <p className="text-sm font-bold text-gray-950">{deliveryAddressText}</p>
-                    {selectedOrder.phone && (
+                    {orderCustomerPhone && (
                       <p className="text-xs text-gray-600 flex items-center gap-1.5">
                         <Phone className="w-3.5 h-3.5 text-gray-400" />
-                        <span>{selectedOrder.phone}</span>
+                        <span>{orderCustomerPhone}</span>
                       </p>
                     )}
                   </div>

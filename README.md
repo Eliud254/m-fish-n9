@@ -49,6 +49,6 @@ Everything runs on port **3000**:
 
 ## 📦 Architecture Highlights
 
-- **Shared Hooks (`frontend/hooks/`):** Unified React hooks for `useAuth`, `useProducts`, `useOrders`, `useKitchen`, `useRiders`, `useInventory`, `usePayments`, and `useAnalytics`.
-- **Shared Types (`frontend/types/`):** TypeScript interfaces matching all Django backend models.
+- **Shared API Client (`frontend/lib/api.ts`):** Typed API client and interfaces aligned with all Django REST endpoints.
+- **Shared UI Components (`frontend/components/`):** Reusable Radix UI + Tailwind components across Customer, Admin, Kitchen, and Rider portals.
 - **M-Pesa STK Push (`backend/api/`):** Full mobile money integration ready for Safaricom Daraja callbacks.

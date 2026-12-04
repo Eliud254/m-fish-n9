@@ -1,8 +1,10 @@
 import uuid
 from decimal import Decimal
 from datetime import datetime, timedelta
+from django.conf import settings
 from django.utils import timezone
-from django.db.models import Q, Sum, Count, Avg
+from django.db.models import Q, Sum, Count, Avg, CharField
+from django.db.models.functions import Cast
 from django.contrib.auth import authenticate
 from rest_framework import viewsets, status, generics
 from rest_framework.decorators import api_view, permission_classes, authentication_classes, action
@@ -11,6 +13,13 @@ from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .permissions import (
+    IsAdminRole,
+    IsAdminOrKitchen,
+    IsAdminOrRider,
+    IsStaffRole,
+    IsAdminOrKitchenOrReadOnly,
+)
 from .models import (
     User, Customer, Kitchen, Rider, Product,
     Order, OrderItem, Payment, Delivery,
@@ -175,7 +184,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     queryset = Product.objects.all().order_by('order_index', '-created_at')
     serializer_class = ProductSerializer
     parser_classes = (MultiPartParser, FormParser, JSONParser)
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminOrKitchenOrReadOnly]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -271,7 +280,7 @@ def menu_list_by_type(request):
 
 
 @api_view(['PATCH'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrKitchen])
 def menu_update_availability(request, pk):
     try:
         product = Product.objects.get(pk=pk)
@@ -285,7 +294,7 @@ def menu_update_availability(request, pk):
 
 
 @api_view(['PATCH'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminRole])
 def menu_set_featured(request, pk):
     try:
         product = Product.objects.get(pk=pk)
@@ -299,7 +308,7 @@ def menu_set_featured(request, pk):
 
 
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminRole])
 def menu_reorder(request):
     items = request.data.get('items', [])
     for item in items:
@@ -311,7 +320,7 @@ def menu_reorder(request):
 
 
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminRole])
 def menu_create_promotion(request):
     serializer = PromotionSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -324,23 +333,50 @@ def menu_create_promotion(request):
 class OrderViewSet(viewsets.ModelViewSet):
     queryset = Order.objects.all().prefetch_related('items__product', 'customer__user', 'kitchen', 'rider__user').order_by('-created_at')
     serializer_class = OrderSerializer
-    permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.action in ('create', 'retrieve', 'list', 'cancel'):
+            return [AllowAny()]
+        return [IsStaffRole()]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = super().get_queryset().annotate(id_str=Cast('id', CharField()))
+        user = self.request.user
+        role = str(getattr(user, 'role', '') or '').upper()
+        is_staff = user.is_authenticated and (
+            getattr(user, 'is_superuser', False)
+            or role in (UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.KITCHEN_STAFF, UserRole.RIDER)
+        )
+
+        # Scope list view so unauthenticated callers cannot dump all orders/addresses
+        if self.action == 'list' and not is_staff:
+            search_param = (self.request.query_params.get('search') or '').strip().lstrip('#')
+            if search_param:
+                qs = qs.filter(
+                    Q(id_str__icontains=search_param) |
+                    Q(customer__user__phone__icontains=search_param) |
+                    Q(delivery_address__icontains=search_param)
+                )
+            elif user.is_authenticated:
+                qs = qs.filter(customer__user=user)
+            else:
+                return Order.objects.none()
+
         status_param = self.request.query_params.get('status')
-        search = self.request.query_params.get('search')
+        search = (self.request.query_params.get('search') or '').strip().lstrip('#')
         customer_id = self.request.query_params.get('customer')
 
         if status_param and status_param.lower() != 'all':
             qs = qs.filter(status__iexact=status_param)
         if search:
             qs = qs.filter(
-                Q(id__icontains=search) |
+                Q(id_str__icontains=search) |
                 Q(customer__user__name__icontains=search) |
+                Q(customer__user__phone__icontains=search) |
+                Q(delivery_address__icontains=search) |
                 Q(notes__icontains=search)
             )
-        if customer_id:
+        if customer_id and is_staff:
             qs = qs.filter(customer__id=customer_id)
 
         return qs
@@ -349,21 +385,48 @@ class OrderViewSet(viewsets.ModelViewSet):
         data = request.data
         customer_data = data.get('customer')
         items_data = data.get('items', [])
-        delivery_address = data.get('deliveryAddress') or data.get('delivery_address') or {}
-        total = Decimal(str(data.get('total', '0')))
-        delivery_fee = Decimal(str(data.get('deliveryFee', data.get('delivery_fee', '0'))))
-        notes = data.get('notes', '')
+        raw_address = data.get('deliveryAddress') or data.get('delivery_address')
+        address_str = str(data.get('address', '')).strip()
+        delivery_zone = str(data.get('deliveryZone', data.get('delivery_zone', ''))).strip()
+        phone = str(data.get('phone', '')).strip()
+        notes = str(data.get('notes', '') or data.get('deliveryInstructions', '')).strip()
 
+        if isinstance(raw_address, dict) and raw_address:
+            delivery_address = dict(raw_address)
+        else:
+            delivery_address = {
+                'street': address_str or (str(raw_address) if raw_address else ''),
+                'city': delivery_zone,
+            }
+
+        customer_name = ''
         customer = None
         if isinstance(customer_data, dict):
+            customer_name = str(customer_data.get('name', '')).strip()
             c_id = customer_data.get('id')
             if c_id:
-                customer = Customer.objects.filter(id=c_id).first()
+                try:
+                    uuid.UUID(str(c_id))
+                    customer = Customer.objects.filter(id=c_id).first()
+                except ValueError:
+                    pass
         elif customer_data:
-            customer = Customer.objects.filter(id=customer_data).first()
+            try:
+                uuid.UUID(str(customer_data))
+                customer = Customer.objects.filter(id=customer_data).first()
+            except ValueError:
+                customer_name = str(customer_data).strip()
 
         if not customer and request.user.is_authenticated:
             customer = getattr(request.user, 'customer_profile', None)
+
+        if customer_name and 'customerName' not in delivery_address:
+            delivery_address['customerName'] = customer_name
+        if phone and 'phone' not in delivery_address:
+            delivery_address['phone'] = phone
+
+        total = Decimal(str(data.get('total') or data.get('subtotal') or '0'))
+        delivery_fee = Decimal(str(data.get('deliveryFee', data.get('delivery_fee', '0'))))
 
         kitchen = Kitchen.objects.first()
 
@@ -379,15 +442,32 @@ class OrderViewSet(viewsets.ModelViewSet):
 
         calc_total = Decimal('0')
         for item_data in items_data:
-            prod_id = item_data.get('productId') or item_data.get('product_id')
+            prod_id = item_data.get('productId') or item_data.get('product_id') or item_data.get('id')
             if not prod_id and isinstance(item_data.get('product'), dict):
                 prod_id = item_data['product'].get('id')
-            
-            quantity = int(item_data.get('quantity', 1))
-            unit_price = Decimal(str(item_data.get('unitPrice', item_data.get('unit_price', '0'))))
-            prep_style = item_data.get('prepStyle') or item_data.get('prep_style', '')
 
-            product = Product.objects.filter(id=prod_id).first() if prod_id else None
+            item_name = str(item_data.get('name') or item_data.get('label') or '').strip()
+            quantity = int(item_data.get('quantity', 1))
+            unit_price = Decimal(str(
+                item_data.get('unitPrice')
+                or item_data.get('unit_price')
+                or item_data.get('price')
+                or '0'
+            ))
+            prep_style = str(item_data.get('prepStyle') or item_data.get('prep_style') or '').strip()
+
+            product = None
+            if prod_id:
+                try:
+                    uuid.UUID(str(prod_id))
+                    product = Product.objects.filter(id=prod_id).first()
+                except ValueError:
+                    product = None
+            if not product and item_name:
+                product = Product.objects.filter(name__iexact=item_name).first()
+            if not product and item_name and not prep_style:
+                prep_style = item_name
+
             if product and unit_price <= 0:
                 unit_price = product.price
 
@@ -453,7 +533,7 @@ class OrderViewSet(viewsets.ModelViewSet):
 class CustomerViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Customer.objects.select_related('user').all().order_by('-created_at')
     serializer_class = CustomerSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminRole]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -472,7 +552,7 @@ class CustomerViewSet(viewsets.ReadOnlyModelViewSet):
 class KitchenViewSet(viewsets.ModelViewSet):
     queryset = Kitchen.objects.all().order_by('name')
     serializer_class = KitchenSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminOrKitchen]
 
     @action(detail=False, methods=['GET'])
     def my_kitchen(self, request):
@@ -578,7 +658,31 @@ class KitchenViewSet(viewsets.ModelViewSet):
 class RiderViewSet(viewsets.ModelViewSet):
     queryset = Rider.objects.select_related('user').all().order_by('-created_at')
     serializer_class = RiderSerializer
-    permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.action == 'apply':
+            return [AllowAny()]
+        if self.action in (
+            'me',
+            'toggle_online',
+            'update_location',
+            'available_deliveries',
+            'accept_delivery',
+            'pickup_delivery',
+            'deliver_order',
+            'deliveries',
+            'earnings',
+        ):
+            return [IsAdminOrRider()]
+        return [IsAdminRole()]
+
+    def _resolve_rider(self, request):
+        if request.user.is_authenticated and hasattr(request.user, 'rider_profile'):
+            return request.user.rider_profile
+        role = str(getattr(request.user, 'role', '') or '').upper()
+        if getattr(request.user, 'is_superuser', False) or role in (UserRole.ADMIN, UserRole.SUPER_ADMIN):
+            return Rider.objects.first()
+        return None
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -756,18 +860,14 @@ class RiderViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['GET'])
     def me(self, request):
-        rider = Rider.objects.first()
-        if request.user.is_authenticated and hasattr(request.user, 'rider_profile'):
-            rider = request.user.rider_profile
+        rider = self._resolve_rider(request)
         if not rider:
             return Response({'error': 'Rider profile not found'}, status=status.HTTP_404_NOT_FOUND)
         return Response(RiderSerializer(rider, context={'request': request}).data)
 
     @action(detail=False, methods=['POST'])
     def toggle_online(self, request):
-        rider = Rider.objects.first()
-        if request.user.is_authenticated and hasattr(request.user, 'rider_profile'):
-            rider = request.user.rider_profile
+        rider = self._resolve_rider(request)
         if not rider:
             return Response({'error': 'Rider not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -778,9 +878,7 @@ class RiderViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['POST'])
     def update_location(self, request):
-        rider = Rider.objects.first()
-        if request.user.is_authenticated and hasattr(request.user, 'rider_profile'):
-            rider = request.user.rider_profile
+        rider = self._resolve_rider(request)
         if not rider:
             return Response({'error': 'Rider not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -806,9 +904,9 @@ class RiderViewSet(viewsets.ModelViewSet):
         except Order.DoesNotExist:
             return Response({'error': 'Order not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        rider = Rider.objects.first()
-        if request.user.is_authenticated and hasattr(request.user, 'rider_profile'):
-            rider = request.user.rider_profile
+        rider = self._resolve_rider(request)
+        if not rider:
+            return Response({'error': 'Rider profile not found'}, status=status.HTTP_404_NOT_FOUND)
 
         order.rider = rider
         order.status = OrderStatus.RIDER_ASSIGNED
@@ -912,7 +1010,7 @@ class RiderViewSet(viewsets.ModelViewSet):
 class InventoryViewSet(viewsets.ModelViewSet):
     queryset = Inventory.objects.all().order_by('item_name')
     serializer_class = InventorySerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminOrKitchen]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -1031,15 +1129,38 @@ def payment_status(request, order_id):
     try:
         payment = Payment.objects.filter(order__id=order_id).order_by('-created_at').first()
         if not payment:
-            return Response({'status': 'PENDING', 'message': 'Payment record not found yet'})
+            return Response({
+                'status': 'PENDING',
+                'payment_status': 'pending',
+                'order_status': 'pending',
+                'message': 'Payment record not found yet',
+            })
+
+        # In sandbox without Daraja API keys configured, auto-confirm demo STK push after 3s
+        if (
+            payment.status == 'PENDING'
+            and not getattr(settings, 'MPESA_CONSUMER_KEY', '')
+            and (timezone.now() - payment.created_at).total_seconds() >= 3
+        ):
+            payment.status = 'COMPLETED'
+            if not payment.mpesa_code:
+                payment.mpesa_code = f"SBX{str(payment.id).replace('-', '')[:7].upper()}"
+            payment.save()
+            if payment.order.status == OrderStatus.PENDING:
+                payment.order.status = OrderStatus.CONFIRMED
+                payment.order.save()
+
         return Response({
             'status': payment.status,
+            'payment_status': payment.status.lower(),
+            'order_status': payment.order.status.lower(),
             'mpesa_code': payment.mpesa_code,
+            'mpesa_receipt_number': payment.mpesa_code,
             'amount': float(payment.amount),
-            'order_id': str(payment.order.id)
+            'order_id': str(payment.order.id),
         })
     except Exception as e:
-        return Response({'status': 'PENDING', 'error': str(e)})
+        return Response({'status': 'PENDING', 'payment_status': 'pending', 'error': str(e)})
 
 
 @api_view(['POST'])
@@ -1055,6 +1176,7 @@ def cancel_payment(request):
 
 
 @api_view(['POST'])
+@authentication_classes([])
 @permission_classes([AllowAny])
 def mpesa_callback(request):
     body = request.data
@@ -1087,7 +1209,7 @@ def mpesa_callback(request):
 # ─── Analytics ──────────────────────────────────────────────────────────────
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminRole])
 def analytics_stats(request):
     total_revenue = Order.objects.filter(status=OrderStatus.DELIVERED).aggregate(Sum('total'))['total__sum'] or Decimal('0.00')
     if total_revenue == 0:
@@ -1129,7 +1251,7 @@ def analytics_stats(request):
 class RiderPayoutViewSet(viewsets.ModelViewSet):
     queryset = RiderPayout.objects.select_related('rider__user').all().order_by('-created_at')
     serializer_class = RiderPayoutSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminRole]
 
 
 # ─── Loyalty ViewSet ────────────────────────────────────────────────────────
@@ -1137,7 +1259,15 @@ class RiderPayoutViewSet(viewsets.ModelViewSet):
 class LoyaltyViewSet(viewsets.ModelViewSet):
     queryset = Loyalty.objects.select_related('customer__user').all()
     serializer_class = LoyaltySerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        role = str(getattr(user, 'role', '') or '').upper()
+        if getattr(user, 'is_superuser', False) or role in (UserRole.ADMIN, UserRole.SUPER_ADMIN):
+            return qs
+        return qs.filter(customer__user=user)
 
 
 # ─── Promotions ViewSet ─────────────────────────────────────────────────────
@@ -1145,7 +1275,11 @@ class LoyaltyViewSet(viewsets.ModelViewSet):
 class PromotionViewSet(viewsets.ModelViewSet):
     queryset = Promotion.objects.all().order_by('-created_at')
     serializer_class = PromotionSerializer
-    permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.action == 'validate_code':
+            return [AllowAny()]
+        return [IsAdminRole()]
 
     @action(detail=False, methods=['POST'])
     def validate_code(self, request):
@@ -1180,7 +1314,11 @@ class PromotionViewSet(viewsets.ModelViewSet):
 class SupportTicketViewSet(viewsets.ModelViewSet):
     queryset = SupportTicket.objects.all().order_by('-created_at')
     serializer_class = SupportTicketSerializer
-    permission_classes = [AllowAny]
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [AllowAny()]
+        return [IsAdminRole()]
 
 
 # ─── Audit Logs ViewSet ─────────────────────────────────────────────────────
@@ -1188,4 +1326,4 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditLog.objects.all().order_by('-timestamp')
     serializer_class = AuditLogSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminRole]

@@ -1,16 +1,19 @@
 // Unified API configuration for M-Fish Frontend
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
 
-// Retrieve stored JWT authentication token
+// Retrieve stored JWT authentication token matched to the current portal
 function getAuthHeader(): Record<string, string> {
   if (typeof window === 'undefined') return {}
-  const token =
-    localStorage.getItem('adminToken') ||
-    localStorage.getItem('customerToken') ||
-    localStorage.getItem('riderToken') ||
-    localStorage.getItem('kitchenToken') ||
-    localStorage.getItem('staffToken') ||
-    localStorage.getItem('token')
+  const path = window.location.pathname || ''
+  let token: string | null = null
+
+  if (path.startsWith('/admin')) {
+    token = localStorage.getItem('adminToken') || localStorage.getItem('staffToken') || localStorage.getItem('token')
+  } else if (path.startsWith('/rider') || path.startsWith('/kitchen')) {
+    token = localStorage.getItem('staffToken') || localStorage.getItem('riderToken') || localStorage.getItem('kitchenToken') || localStorage.getItem('adminToken')
+  } else {
+    token = localStorage.getItem('customerToken') || localStorage.getItem('staffToken') || localStorage.getItem('adminToken') || localStorage.getItem('token')
+  }
 
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
@@ -313,6 +316,11 @@ export const inventoryApi = {
 export const kitchenApi = {
   getAll: async () => apiRequest<any[]>('/kitchens/'),
   getById: async (id: string) => apiRequest<any>(`/kitchens/${id}/`),
+  create: async (data: { name: string; street?: string; city?: string; open_time?: string; close_time?: string }) =>
+    apiRequest<any>('/kitchens/', { method: 'POST', body: JSON.stringify(data) }),
+  update: async (id: string, data: any) =>
+    apiRequest<any>(`/kitchens/${id}/`, { method: 'PATCH', body: JSON.stringify(data) }),
+  delete: async (id: string) => apiRequest<void>(`/kitchens/${id}/`, { method: 'DELETE' }),
   getMyKitchen: async () => apiRequest<any>('/kitchens/my_kitchen/'),
   getQueue: async () => apiRequest<any[]>('/kitchens/queue/'),
   acceptOrder: async (orderId: string) =>

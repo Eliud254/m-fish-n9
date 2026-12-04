@@ -1,16 +1,42 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { useRouter } from "next/navigation"
 import { UtensilsCrossed, Clock, CheckCircle2, Flame, RefreshCw, AlertTriangle, CookingPot, LogOut } from "lucide-react"
 import { ordersApi, kitchenApi, productsApi } from "@/lib/api"
+import { useAuth } from "@/components/auth-context"
 
 export default function KitchenDashboardPage() {
+  const router = useRouter()
+  const { isAdmin, isAuthReady, logout } = useAuth()
+  const [staffUser, setStaffUser] = useState<{ name?: string; role?: string } | null>(null)
+  const [authChecked, setAuthChecked] = useState(false)
   const [orders, setOrders] = useState<any[]>([])
   const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [actioningId, setActioningId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'queue' | 'menu'>('queue')
+
+  useEffect(() => {
+    if (!isAuthReady) return
+    const staffToken = typeof window !== "undefined" ? localStorage.getItem("staffToken") : null
+    let parsedStaff: any = null
+    try {
+      const raw = localStorage.getItem("mfish-user")
+      if (raw) parsedStaff = JSON.parse(raw)
+    } catch {
+      parsedStaff = null
+    }
+    const role = String(parsedStaff?.role || "").toLowerCase()
+    const isKitchen = Boolean(staffToken && role === "kitchen") || isAdmin
+    if (!isKitchen) {
+      router.push("/login")
+      return
+    }
+    setStaffUser(parsedStaff)
+    setAuthChecked(true)
+  }, [isAuthReady, isAdmin, router])
 
   const fetchKitchenQueue = useCallback(async () => {
     setLoading(true)
@@ -72,6 +98,14 @@ export default function KitchenDashboardPage() {
   const preparing = orders.filter(o => o.status === 'preparing' || o.status === 'processing')
   const ready = orders.filter(o => o.status === 'ready_for_pickup')
 
+  if (!isAuthReady || !authChecked) {
+    return (
+      <div className="min-h-screen bg-[#FCF9F2] flex items-center justify-center">
+        <div className="w-7 h-7 border-2 border-[#EA3E28] border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 pb-12">
       {/* Top Red Accent Line */}
@@ -86,7 +120,7 @@ export default function KitchenDashboardPage() {
             </div>
             <div>
               <h1 className="font-black text-lg text-gray-900 leading-tight">M-Fish Kitchen Portal</h1>
-              <p className="text-xs text-gray-500 font-semibold">Chef Maina · Nairobi Central Kitchen</p>
+              <p className="text-xs text-gray-500 font-semibold">{staffUser?.name || "Kitchen Team"} · Live Prep Queue</p>
             </div>
           </div>
 
@@ -102,30 +136,18 @@ export default function KitchenDashboardPage() {
               onClick={() => {
                 localStorage.removeItem("staffToken")
                 localStorage.removeItem("mfish-user")
-                window.location.href = "http://localhost:3001/"
+                logout()
+                window.dispatchEvent(new Event("mfish-auth-change"))
+                router.push("/")
               }}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 text-xs font-black transition-colors"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Logout
+              Sign out
             </button>
           </div>
         </div>
       </header>
-
-      {/* App Switcher Banner */}
-      <div className="bg-red-50/50 border-b border-red-100 px-4 py-2 text-xs text-gray-600">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <span className="font-bold text-red-700">Quick Switch Application:</span>
-          <div className="flex items-center gap-3 font-semibold">
-            <a href="http://localhost:3001" className="hover:text-red-600 transition-colors">Customer</a>
-            <span>·</span>
-            <a href="http://localhost:3000/admin" className="hover:text-red-600 transition-colors">Admin</a>
-            <span>·</span>
-            <a href="http://localhost:3003" className="hover:text-red-600 transition-colors">Rider</a>
-          </div>
-        </div>
-      </div>
 
       <main className="max-w-6xl mx-auto px-4 pt-6 space-y-6">
         {/* Banner Alert */}

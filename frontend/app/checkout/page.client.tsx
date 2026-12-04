@@ -335,13 +335,25 @@ export function CheckoutClient() {
       const order = await ordersApi.create({
         customer: form.fullName.trim(),
         email: user?.email || "",
-        phone: form.mpesaPhone.trim(),
-        items: cart.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, price: i.price })),
+        phone: form.mpesaPhone.trim() || form.phoneNumber.trim(),
+        items: cart.items.map((i) => ({
+          product_id: i.id,
+          name: i.name,
+          quantity: i.quantity,
+          unit_price: i.price,
+          price: i.price,
+          prep_style: i.options?.side || "",
+        })),
         subtotal,
-        deliveryFee,
-        address: fullAddress,
-        deliveryZone: form.cityArea.trim() || "Direct Delivery",
-        deliveryInstructions: form.deliveryInstructions.trim(),
+        total,
+        delivery_fee: deliveryFee,
+        delivery_address: {
+          street: fullAddress,
+          city: form.cityArea.trim() || "Direct Delivery",
+          customerName: form.fullName.trim(),
+          phone: form.mpesaPhone.trim() || form.phoneNumber.trim(),
+        },
+        notes: form.deliveryInstructions.trim(),
         paymentMethod: "mpesa",
       })
       setPlacedOrderId(order.id)

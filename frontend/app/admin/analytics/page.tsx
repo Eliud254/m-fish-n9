@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react"
 import { TrendingUp, TrendingDown, DollarSign, ShoppingBag, Users, BarChart3, MapPin, UtensilsCrossed, Bike } from "lucide-react"
 import { ordersApi, customersApi } from "@/lib/api"
-import { getZoneColor } from "@/lib/dummy-data"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatKES(n: number) {
@@ -306,7 +305,7 @@ export default function AnalyticsPage() {
             {zoneRevenue.map((zone, i) => (
               <div key={zone.zone}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${getZoneColor(zone.zone)}`}>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border bg-gray-50 text-gray-700 border-gray-200">
                     {zone.zone}
                   </span>
                   <span className="text-xs font-bold text-gray-800">{formatKES(zone.revenue)}</span>

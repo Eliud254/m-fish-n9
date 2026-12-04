@@ -11,7 +11,7 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/components/auth-context"
 import { useState, useEffect } from "react"
-import { ordersApi } from "@/lib/api"
+import { ordersApi, ridersApi } from "@/lib/api"
 
 const navSections = [
   {
@@ -71,24 +71,27 @@ export function AdminSidebar() {
   const { adminLogout } = useAuth()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
   const [activeOrderCount, setActiveOrderCount] = useState(0)
-  const [ridersOnline] = useState(3)
-  const [currentTime, setCurrentTime] = useState(new Date())
-  const [kitchenStatus] = useState<"OPEN" | "CLOSED">("OPEN")
-
-  useEffect(() => {
-    const tick = setInterval(() => setCurrentTime(new Date()), 1000)
-    return () => clearInterval(tick)
-  }, [])
+  const [ridersOnline, setRidersOnline] = useState(0)
+  const [pendingRidersCount, setPendingRidersCount] = useState(0)
 
   useEffect(() => {
     const fetchActive = async () => {
       try {
-        const [pending, processing] = await Promise.all([
-          ordersApi.getAll({ status: "pending" }),
-          ordersApi.getAll({ status: "processing" }),
+        const [allOrders, allRiders] = await Promise.all([
+          ordersApi.getAll().catch(() => []),
+          ridersApi.getAll().catch(() => []),
         ])
-        const count = (Array.isArray(pending) ? pending.length : 0) + (Array.isArray(processing) ? processing.length : 0)
-        setActiveOrderCount(count)
+        const orderList = Array.isArray(allOrders) ? allOrders : []
+        const riderList = Array.isArray(allRiders) ? allRiders : []
+        setActiveOrderCount(
+          orderList.filter((o: any) =>
+            ["pending", "confirmed", "preparing", "processing", "ready_for_pickup", "out_for_delivery"].includes(
+              String(o.status || "").toLowerCase()
+            )
+          ).length
+        )
+        setRidersOnline(riderList.filter((r: any) => r.is_online || r.isOnline).length)
+        setPendingRidersCount(riderList.filter((r: any) => !r.approved && r.status !== "SUSPENDED").length)
       } catch {
         setActiveOrderCount(0)
       }
@@ -163,11 +166,15 @@ export function AdminSidebar() {
 
           {/* Bottom Rail Actions */}
           <div className="flex flex-col items-center gap-4 mt-auto">
-            <button className="w-10 h-10 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-all">
+            <Link
+              href="/admin/operations"
+              title="Live Operations"
+              className="w-10 h-10 flex items-center justify-center rounded-full text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-all"
+            >
               <Settings className="w-5 h-5" />
-            </button>
-            <div className="w-10 h-10 rounded-full border border-gray-200 overflow-hidden relative cursor-pointer">
-              <Image src="https://api.dicebear.com/7.x/notionists/svg?seed=Admin&backgroundColor=f8f9fa" alt="Avatar" fill />
+            </Link>
+            <div className="w-9 h-9 rounded-full bg-gray-900 text-white flex items-center justify-center text-xs font-bold">
+              AD
             </div>
           </div>
         </div>
@@ -222,7 +229,12 @@ export function AdminSidebar() {
                         {/* Status Badges */}
                         {"badge" in item && item.badge === "live" && (
                           <span className="px-2 py-0.5 rounded-full bg-rose-50 text-brand text-[10px] font-bold leading-none">
-                            LIVE
+                            {activeOrderCount > 0 ? activeOrderCount : "LIVE"}
+                          </span>
+                        )}
+                        {item.href === "/admin/riders" && pendingRidersCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold leading-none">
+                            {pendingRidersCount}
                           </span>
                         )}
                       </Link>
@@ -234,13 +246,17 @@ export function AdminSidebar() {
           </nav>
 
           {/* Simple Bottom Actions */}
-          <div className="p-4 border-t border-gray-50">
+          <div className="p-4 border-t border-gray-100 space-y-2">
+            <div className="px-3 text-[11px] text-gray-500 flex items-center justify-between">
+              <span>Riders online</span>
+              <span className="font-bold text-gray-900">{ridersOnline}</span>
+            </div>
             <button
               onClick={adminLogout}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-semibold text-red-600 hover:bg-red-50 transition-colors"
             >
               <LogOut className="h-4 w-4" />
-              <span>Manage settings</span>
+              <span>Sign out</span>
             </button>
           </div>
         </div>
