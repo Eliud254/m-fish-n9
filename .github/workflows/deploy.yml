@@ -35,16 +35,19 @@ jobs:
 
       - name: Build Docker Image
         run: |
-          docker build -t mfish-app -f backend/Dockerfile .
+          docker build \
+            -t mfish-app \
+            -f backend/Dockerfile \
+            backend/
 
-      - name: Push Image
+      - name: Push Image to Lightsail
         run: |
           aws lightsail push-container-image \
             --service-name $SERVICE_NAME \
             --label app \
             --image mfish-app
 
-      - name: List Images
+      - name: Verify Image Upload
         run: |
           aws lightsail get-container-images \
             --service-name $SERVICE_NAME
