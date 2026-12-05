@@ -9,34 +9,42 @@ permissions:
   id-token: write
   contents: read
 
+env:
+  AWS_REGION: eu-west-1
+  SERVICE_NAME: mfish-app
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Code
         uses: actions/checkout@v4
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          role-to-assume: arn:aws:iam::901203517443:role/mfish-github-deployment-role
+          aws-region: eu-west-1
 
-      - name: Install Lightsail plugin
+      - name: Install Lightsail Plugin
         run: |
-          curl "https://s3.us-west-1.amazonaws.com/lightsailctl/latest/linux-amd64/lightsailctl" \
-          -o lightsailctl
+          curl -o lightsailctl https://s3.us-west-2.amazonaws.com/lightsailctl/latest/linux-amd64/lightsailctl
           chmod +x lightsailctl
           sudo mv lightsailctl /usr/local/bin/
 
-      - name: Build Image
+      - name: Build Docker Image
         run: |
-          docker build -t mfish-app .
+          docker build -t mfish-app -f backend/Dockerfile .
 
       - name: Push Image
         run: |
           aws lightsail push-container-image \
-            --service-name mfish-app \
-            --label mfish \
+            --service-name $SERVICE_NAME \
+            --label app \
             --image mfish-app
+
+      - name: List Images
+        run: |
+          aws lightsail get-container-images \
+            --service-name $SERVICE_NAME
