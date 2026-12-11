@@ -248,11 +248,11 @@ function MenuContent() {
     <div className="min-h-screen bg-[#FCF9F2] text-gray-900">
       {/* ─── Sticky Menu Header ───────────────────────────────────────────── */}
       <header className="sticky top-0 z-50 bg-[#FCF9F2]/95 backdrop-blur-md border-b border-stone-200/80">
-        <div className="max-w-[1360px] mx-auto px-4 md:px-6 h-[74px] flex items-center justify-between gap-4">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-4 md:px-6 h-[64px] sm:h-[74px] flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Logo & Dish Search */}
-          <div className="flex items-center gap-5 flex-1 min-w-0">
+          <div className="flex items-center gap-3 sm:gap-5 flex-1 min-w-0">
             <Link href="/" className="shrink-0 flex items-center">
-              <div className="relative w-[135px] h-[42px] md:w-[165px] md:h-[50px]">
+              <div className="relative w-[112px] h-[36px] min-[375px]:w-[135px] min-[375px]:h-[42px] md:w-[165px] md:h-[50px]">
                 <Image
                   src="/logo2.png"
                   alt="M-Fish"
@@ -340,7 +340,7 @@ function MenuContent() {
           </div>
 
           {/* Right: Links, Cart & Account */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <Link
               href="/why-mfish"
               className="hidden xl:inline-flex text-xs font-bold text-gray-700 hover:text-[#EA3E28] px-2 py-1.5 transition-colors"
@@ -370,11 +370,12 @@ function MenuContent() {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-full text-white text-xs font-bold transition-opacity hover:opacity-95"
+              className="flex items-center gap-1.5 px-2.5 min-[375px]:px-4 py-2 rounded-full text-white text-xs font-bold transition-opacity hover:opacity-95"
               style={{ background: BRAND }}
             >
               <ShoppingCart className="w-4 h-4" />
-              <span>Cart ({cart.itemCount})</span>
+              <span className="hidden min-[375px]:inline">Cart ({cart.itemCount})</span>
+              <span className="sr-only">Cart ({cart.itemCount})</span>
             </button>
 
             <div className="hidden lg:flex items-center gap-2 ml-1">

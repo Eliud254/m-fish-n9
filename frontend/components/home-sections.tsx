@@ -365,15 +365,15 @@ export function JoinNetworkSection() {
               key={i}
               href={card.href}
               style={{ backgroundColor: card.cardBg }}
-              className={`w-[300px] sm:w-[350px] min-h-[480px] sm:min-h-[520px] mr-5 sm:mr-6 shrink-0 rounded-3xl overflow-hidden border ${card.border} hover:border-gray-400/70 transition-colors flex flex-col justify-between group/card`}
+              className={`w-[272px] min-[375px]:w-[300px] sm:w-[350px] min-h-[450px] sm:min-h-[520px] mr-4 sm:mr-6 shrink-0 rounded-3xl overflow-hidden border ${card.border} hover:border-gray-400/70 transition-colors flex flex-col justify-between group/card`}
             >
-              <div className="relative w-full h-[265px] sm:h-[295px] overflow-hidden shrink-0">
+              <div className="relative w-full h-[240px] sm:h-[295px] overflow-hidden shrink-0">
                 <Image
                   src={card.img}
                   alt={card.role}
                   fill
                   className="object-cover object-center group-hover/card:scale-[1.03] transition-transform duration-700"
-                  sizes="(max-width: 768px) 300px, 350px"
+                  sizes="(max-width: 374px) 272px, (max-width: 768px) 300px, 350px"
                 />
                 <div
                   className="absolute inset-x-0 bottom-0 h-20 pointer-events-none"

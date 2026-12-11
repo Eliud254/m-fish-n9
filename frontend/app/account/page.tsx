@@ -229,7 +229,7 @@ export default function CustomerAccountPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Link
               href="/menu"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white text-[#EA3E28] hover:bg-gray-100 font-bold text-xs shadow-md transition-transform active:scale-95"
@@ -494,7 +494,7 @@ export default function CustomerAccountPage() {
             {/* TAB 2: SAVED ADDRESSES */}
             {activeTab === "addresses" && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col min-[375px]:flex-row min-[375px]:items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-black text-gray-900 tracking-tight">Saved Delivery Addresses</h2>
                     <p className="text-xs text-gray-500">Manage your frequent delivery locations in Nairobi</p>
@@ -697,7 +697,7 @@ export default function CustomerAccountPage() {
                   </div>
 
                   {isEditingProfile && (
-                    <div className="flex items-center gap-2 pt-2">
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
                       <button
                         type="button"
                         onClick={() => setIsEditingProfile(false)}

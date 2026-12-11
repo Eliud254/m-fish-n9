@@ -24,7 +24,7 @@ export function Hero() {
     <section className="relative overflow-hidden bg-[#FCF9F2] pt-10 sm:pt-16 pb-12 sm:pb-20">
       {/* Centered Global Brand Typography & Address Bar */}
       <div className="max-w-[820px] mx-auto px-4 text-center relative mb-10 sm:mb-14">
-        <h1 className="text-4xl sm:text-6xl lg:text-[66px] font-black text-gray-950 tracking-[-0.03em] leading-[1.04] mb-4">
+        <h1 className="text-[2rem] min-[375px]:text-4xl sm:text-6xl lg:text-[66px] font-black text-gray-950 tracking-[-0.03em] leading-[1.04] mb-4">
           <span className="block">Signature fish dishes,</span>
           <span className="block">made to order.</span>
         </h1>
@@ -33,8 +33,8 @@ export function Hero() {
         </p>
 
         <form onSubmit={handleSubmit} className="max-w-lg mx-auto">
-          <div className="flex items-center bg-white rounded-full p-1.5 border border-gray-200 shadow-sm focus-within:border-gray-900 transition-colors">
-            <div className="flex items-center px-3.5 py-1.5 flex-1">
+          <div className="flex items-center bg-white rounded-2xl sm:rounded-full p-1.5 border border-gray-200 shadow-sm focus-within:border-gray-900 transition-colors">
+            <div className="flex items-center px-2.5 sm:px-3.5 py-1.5 flex-1 min-w-0">
               <MapPin className="w-4 h-4 text-[#EA3E28] shrink-0 mr-2.5" />
               <input
                 type="text"
@@ -46,9 +46,10 @@ export function Hero() {
             </div>
             <button
               type="submit"
-              className="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-[#EA3E28] hover:bg-[#d3331f] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors shrink-0"
+              className="px-3.5 min-[375px]:px-5 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-full bg-[#EA3E28] hover:bg-[#d3331f] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors shrink-0"
             >
-              <span>Find Food</span>
+              <span className="hidden min-[375px]:inline">Find Food</span>
+              <span className="sr-only">Find Food</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

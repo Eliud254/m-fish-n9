@@ -476,7 +476,7 @@ export function CheckoutClient() {
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
+      <div className="max-w-4xl mx-auto px-4 py-5 sm:py-8 grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
         {/* Left Panels */}
         <div className="space-y-5">
           {stepError && (
@@ -488,7 +488,7 @@ export function CheckoutClient() {
 
           {/* STEP 1: Delivery Details */}
           {step === 1 && (
-            <div className="bg-white rounded-2xl border border-stone-200/90 p-6 sm:p-8 space-y-5">
+            <div className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-8 space-y-5">
               <div>
                 <h1 className="text-xl font-bold text-gray-950">Delivery details</h1>
                 <p className="text-sm text-gray-500 mt-1">
@@ -617,7 +617,7 @@ export function CheckoutClient() {
           {/* STEP 2: Review Order */}
           {step === 2 && (
             <div className="space-y-5">
-              <div className="bg-white rounded-2xl border border-stone-200/90 p-6 sm:p-7 space-y-5">
+              <div className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-7 space-y-5">
                 <h2 className="text-lg font-bold text-gray-950">Review your order</h2>
                 <div>
                   {cart.items.map((item) => (
@@ -664,7 +664,7 @@ export function CheckoutClient() {
                 />
               </div>
 
-              <div className="bg-white rounded-2xl border border-stone-200/90 p-6 space-y-2 text-sm">
+              <div className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-6 space-y-2 text-sm">
                 <h3 className="font-bold text-gray-950">Delivering to</h3>
                 <p className="text-gray-700">{form.fullName} · {form.phoneNumber}</p>
                 <p className="text-gray-600">
@@ -698,7 +698,7 @@ export function CheckoutClient() {
           {/* STEP 3: Payment */}
           {step === 3 && (
             <div className="space-y-5">
-              <div className="bg-white rounded-2xl border border-stone-200/90 p-6 sm:p-8 space-y-5">
+              <div className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-8 space-y-5">
                 <div>
                   <h2 className="text-lg font-bold text-gray-950">Mobile money payment</h2>
                   <p className="text-sm text-gray-500 mt-1">

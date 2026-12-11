@@ -107,7 +107,7 @@ export function ItemModal({ item, onClose, onAdd }: ItemModalProps) {
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
 
-      <div className="relative bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[88vh] z-10 border border-stone-200/80">
+      <div className="relative bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[88vh] z-10 border border-stone-200/80">
         {/* Clean Close Button */}
         <button
           type="button"
@@ -328,7 +328,7 @@ export function ItemModal({ item, onClose, onAdd }: ItemModalProps) {
         </div>
 
         {/* Clean Footer Action Bar */}
-        <div className="px-5 sm:px-6 py-4 border-t border-stone-200 bg-white shrink-0">
+        <div className="px-4 sm:px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-stone-200 bg-white shrink-0">
           <div className="flex items-center gap-3">
             <div className="flex items-center border border-stone-300 rounded-xl h-11 shrink-0 bg-[#FCF9F2]">
               <button
@@ -354,7 +354,7 @@ export function ItemModal({ item, onClose, onAdd }: ItemModalProps) {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="flex-1 h-11 rounded-xl bg-[#EA3E28] hover:bg-[#d3331f] text-white font-semibold text-sm flex items-center justify-between px-5 transition-colors"
+              className="flex-1 min-w-0 h-11 rounded-xl bg-[#EA3E28] hover:bg-[#d3331f] text-white font-semibold text-sm flex items-center justify-between gap-2 px-3 sm:px-5 transition-colors"
             >
               <span>Add to cart</span>
               <span className="tabular-nums">KSh {grandTotal.toLocaleString()}</span>

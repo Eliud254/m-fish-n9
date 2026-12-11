@@ -19,7 +19,7 @@ export function CartDrawer() {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetContent className="w-full sm:max-w-md flex flex-col p-0 bg-white">
-        <SheetHeader className="px-6 py-5 border-b border-stone-200 bg-[#FCF9F2]">
+        <SheetHeader className="px-4 sm:px-6 py-5 border-b border-stone-200 bg-[#FCF9F2]">
           <div className="flex items-center justify-between">
             <SheetTitle className="text-lg font-bold flex items-center gap-2.5 text-gray-950">
               <ShoppingBag className="h-5 w-5 text-[#EA3E28]" />
@@ -28,7 +28,7 @@ export function CartDrawer() {
           </div>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4">
           {cart.items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
               <div className="w-14 h-14 rounded-full bg-[#FCF9F2] border border-stone-200 flex items-center justify-center">
@@ -124,7 +124,7 @@ export function CartDrawer() {
         </div>
 
         {cart.items.length > 0 && (
-          <SheetFooter className="p-6 border-t border-stone-200 bg-[#FCF9F2] sm:flex-col sm:space-x-0 space-y-3">
+          <SheetFooter className="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-stone-200 bg-[#FCF9F2] sm:flex-col sm:space-x-0 space-y-3">
             <div className="flex items-baseline justify-between w-full">
               <span className="text-sm font-medium text-gray-600">Subtotal</span>
               <span className="text-lg font-bold text-gray-950 tabular-nums">
